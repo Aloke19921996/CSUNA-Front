@@ -226,7 +226,7 @@ export function DashboardContent() {
               <div className="w-full max-w-[650px] flex flex-col items-center justify-center space-y-4 md:space-y-6">
                 <div className="flex flex-col items-center text-center w-full">
                   <p className="tracking-tight text-2xl md:text-3xl font-normal text-muted-foreground/80">
-                    What would you like to do today?
+                    今天我能帮您做什么？
                   </p>
                 </div>
                 <div className="w-full">
@@ -234,7 +234,7 @@ export function DashboardContent() {
                     ref={chatInputRef}
                     onSubmit={handleSubmit}
                     loading={isSubmitting}
-                    placeholder="Describe what you need help with..."
+                    placeholder="请在这里描述您需要我帮助您做什么....."
                     value={inputValue}
                     onChange={setInputValue}
                     hideAttachments={false}

@@ -9,7 +9,7 @@ export const STORAGE_KEY_MODEL = 'suna-preferred-model-v3';
 export const STORAGE_KEY_CUSTOM_MODELS = 'customModels';
 export const DEFAULT_PREMIUM_MODEL_ID = 'claude-sonnet-4';
 // export const DEFAULT_FREE_MODEL_ID = 'moonshotai/kimi-k2';
-export const DEFAULT_FREE_MODEL_ID = 'claude-sonnet-4';
+export const DEFAULT_FREE_MODEL_ID = 'deepseek-chat';  // 修改为实际的deepseek模型ID
 
 export type SubscriptionStatus = 'no_subscription' | 'active';
 
@@ -31,9 +31,15 @@ export interface CustomModel {
 // SINGLE SOURCE OF TRUTH for all model data - aligned with backend constants
 export const MODELS = {
   // Free tier models (available to all users)
-  'claude-sonnet-4': { 
+  'deepseek-chat': { 
     tier: 'free',
     priority: 100, 
+    recommended: true,
+    lowQuality: false
+  },
+  'claude-sonnet-4': { 
+    tier: 'premium',
+    priority: 99, 
     recommended: true,
     lowQuality: false
   },

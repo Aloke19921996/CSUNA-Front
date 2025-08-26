@@ -549,19 +549,43 @@ export const getThreads = async (projectId?: string): Promise<Thread[]> => {
 };
 
 export const getThread = async (threadId: string): Promise<Thread> => {
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from('threads')
-    .select('*')
-    .eq('thread_id', threadId)
-    .single();
+  try {
+    const supabase = createClient();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
 
-  if (error) {
+    if (!session?.access_token) {
+      throw new NoAccessTokenAvailableError();
+    }
+
+    if (!API_URL) {
+      throw new Error(
+        'Backend URL is not configured. Set NEXT_PUBLIC_BACKEND_URL in your environment.',
+      );
+    }
+
+    const response = await fetch(`${API_URL}/threads/${threadId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      cache: 'no-store',
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        `Error getting thread: ${response.statusText} (${response.status})`,
+      );
+    }
+
+    const data = await response.json();
+    return data;
+  } catch (error) {
     handleApiError(error, { operation: 'load thread', resource: `thread ${threadId}` });
     throw error;
   }
-
-  return data;
 };
 
 export const createThread = async (projectId: string): Promise<Thread> => {
@@ -619,46 +643,54 @@ export const addUserMessage = async (
 };
 
 export const getMessages = async (threadId: string): Promise<Message[]> => {
-  const supabase = createClient();
+  try {
+    const supabase = createClient();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
 
-  let allMessages: Message[] = [];
-  let from = 0;
-  const batchSize = 1000;
-  let hasMore = true;
-
-  while (hasMore) {
-    const { data, error } = await supabase
-      .from('messages')
-      .select(`
-        *,
-        agents:agent_id (
-          name,
-          avatar,
-          avatar_color
-        )
-      `)
-      .eq('thread_id', threadId)
-      .neq('type', 'cost')
-      .neq('type', 'summary')
-      .order('created_at', { ascending: true })
-      .range(from, from + batchSize - 1);
-
-    if (error) {
-      console.error('Error fetching messages:', error);
-      handleApiError(error, { operation: 'load messages', resource: `messages for thread ${threadId}` });
-      throw new Error(`Error getting messages: ${error.message}`);
+    if (!session?.access_token) {
+      throw new NoAccessTokenAvailableError();
     }
 
-    if (data && data.length > 0) {
-      allMessages = allMessages.concat(data);
-      from += batchSize;
-      hasMore = data.length === batchSize;
+    if (!API_URL) {
+      throw new Error(
+        'Backend URL is not configured. Set NEXT_PUBLIC_BACKEND_URL in your environment.',
+      );
+    }
+
+    const response = await fetch(`${API_URL}/threads/${threadId}/messages`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      cache: 'no-store',
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        `Error getting messages: ${response.statusText} (${response.status})`,
+      );
+    }
+
+    const data = await response.json();
+    
+    // 确保返回的是数组格式
+    if (Array.isArray(data)) {
+      return data;
+    } else if (data && Array.isArray(data.messages)) {
+      return data.messages;
+    } else if (data && Array.isArray(data.data)) {
+      return data.data;
     } else {
-      hasMore = false;
+      console.warn('Messages API returned unexpected format:', data);
+      return [];
     }
+  } catch (error) {
+    handleApiError(error, { operation: 'load messages', resource: `messages for thread ${threadId}` });
+    throw error;
   }
-
-  return allMessages;
 };
 
 // Agent APIs
@@ -911,7 +943,18 @@ export const getAgentRuns = async (threadId: string): Promise<AgentRun[]> => {
     }
 
     const data = await response.json();
-    return data.agent_runs || [];
+    
+    // 确保返回的是数组格式
+    if (Array.isArray(data)) {
+      return data;
+    } else if (data && Array.isArray(data.agent_runs)) {
+      return data.agent_runs;
+    } else if (data && Array.isArray(data.data)) {
+      return data.data;
+    } else {
+      console.warn('Agent runs API returned unexpected format:', data);
+      return [];
+    }
   } catch (error) {
     if (error instanceof NoAccessTokenAvailableError) {
       throw error;
@@ -1877,203 +1920,91 @@ export const createPortalSession = async (
 
 
 export const getSubscription = async (): Promise<SubscriptionStatus> => {
-  try {
-    const supabase = createClient();
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      // 无认证时返回默认的无订阅状态
-      console.log('No authentication - returning default subscription status');
-      return {
-        status: 'no_subscription',
-        plan_name: undefined,
-        price_id: undefined,
-        current_period_end: undefined,
-        cancel_at_period_end: undefined,
-        trial_end: undefined,
-        minutes_limit: undefined,
-        cost_limit: undefined,
-        current_usage: 0
-      };
-    }
-
-    const response = await fetch(`${API_URL}/billing/subscription`, {
-      headers: {
-        Authorization: `Bearer ${session.access_token}`,
-      },
-    });
-
-    if (!response.ok) {
-      const errorText = await response
-        .text()
-        .catch(() => 'No error details available');
-      console.error(
-        `Error getting subscription: ${response.status} ${response.statusText}`,
-        errorText,
-      );
-      throw new Error(
-        `Error getting subscription: ${response.statusText} (${response.status})`,
-      );
-    }
-
-    return response.json();
-  } catch (error) {
-    if (error instanceof NoAccessTokenAvailableError) {
-      throw error;
-    }
-
-    console.error('Failed to get subscription:', error);
-    handleApiError(error, { operation: 'load subscription', resource: 'billing information' });
-    throw error;
-  }
+  // 暂时不调用后端API，直接返回默认的无订阅状态
+  console.log('Billing API temporarily disabled - returning default subscription status');
+  return {
+    status: 'no_subscription',
+    plan_name: undefined,
+    price_id: undefined,
+    current_period_end: undefined,
+    cancel_at_period_end: undefined,
+    trial_end: undefined,
+    minutes_limit: undefined,
+    cost_limit: undefined,
+    current_usage: 0
+  };
 };
 
 export const getSubscriptionCommitment = async (subscriptionId: string): Promise<CommitmentInfo> => {
-  try {
-    const supabase = createClient();
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      throw new NoAccessTokenAvailableError();
-    }
-
-    const response = await fetch(`${API_URL}/billing/subscription-commitment/${subscriptionId}`, {
-      headers: {
-        Authorization: `Bearer ${session.access_token}`,
-      },
-    });
-
-    if (!response.ok) {
-      const errorText = await response
-        .text()
-        .catch(() => 'No error details available');
-      console.error(
-        `Error getting subscription commitment: ${response.status} ${response.statusText}`,
-        errorText,
-      );
-      throw new Error(
-        `Error getting subscription commitment: ${response.statusText} (${response.status})`,
-      );
-    }
-
-    return response.json();
-  } catch (error) {
-    if (error instanceof NoAccessTokenAvailableError) {
-      throw error;
-    }
-
-    console.error('Failed to get subscription commitment:', error);
-    handleApiError(error, { operation: 'load subscription commitment', resource: 'commitment information' });
-    throw error;
-  }
+  // 暂时不调用后端API，直接返回默认的承诺信息
+  console.log('Billing commitment API temporarily disabled - returning default commitment info');
+  return {
+    has_commitment: false,
+    commitment_type: undefined,
+    months_remaining: undefined,
+    can_cancel: true,
+    commitment_end_date: undefined
+  };
 };
 
 export const getAvailableModels = async (): Promise<AvailableModelsResponse> => {
-  try {
-    const supabase = createClient();
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      // 无认证时返回默认的模型列表
-      console.log('No authentication - returning default available models');
-      return {
-        models: [
-          {
-            id: 'gpt-4o-mini',
-            name: 'GPT-4o Mini',
-            created_by: 'OpenAI',
-            model_id: 'gpt-4o-mini',
-            requires_subscription: false,
-            vision_enabled: true,
-            input_pricing: 0.000000150,
-            output_pricing: 0.000000600,
-            supports_thinking: false,
-            max_thinking_tokens: 0,
-            is_available: true
-          }
-        ],
-        subscription_tier: 'free',
-        total_models: 1
-      };
-    }
-
-    const response = await fetch(`${API_URL}/billing/available-models`, {
-      headers: {
-        Authorization: `Bearer ${session.access_token}`,
+  // 暂时不调用后端API，直接返回默认的模型列表
+  console.log('Available models API temporarily disabled - returning default models');
+  return {
+    models: [
+      {
+        id: 'deepseek-chat',
+        short_name: 'deepseek-chat',
+        display_name: 'DeepSeek Chat',
+        created_by: 'DeepSeek',
+        model_id: 'deepseek-chat',
+        requires_subscription: false,
+        vision_enabled: false,
+        input_cost_per_million_tokens: 0.000000150,
+        output_cost_per_million_tokens: 0.000000600,
+        supports_thinking: false,
+        max_thinking_tokens: 0,
+        is_available: true
       },
-    });
-
-    if (!response.ok) {
-      const errorText = await response
-        .text()
-        .catch(() => 'No error details available');
-      console.error(
-        `Error getting available models: ${response.status} ${response.statusText}`,
-        errorText,
-      );
-      throw new Error(
-        `Error getting available models: ${response.statusText} (${response.status})`,
-      );
-    }
-
-    return response.json();
-  } catch (error) {
-    if (error instanceof NoAccessTokenAvailableError) {
-      throw error;
-    }
-
-    console.error('Failed to get available models:', error);
-    handleApiError(error, { operation: 'load available models', resource: 'AI models' });
-    throw error;
-  }
+      {
+        id: 'claude-sonnet-4',
+        short_name: 'claude-sonnet-4',
+        display_name: 'Claude Sonnet 4',
+        created_by: 'Anthropic',
+        model_id: 'claude-sonnet-4',
+        requires_subscription: true,
+        vision_enabled: true,
+        input_cost_per_million_tokens: 0.000003000,
+        output_cost_per_million_tokens: 0.000015000,
+        supports_thinking: true,
+        max_thinking_tokens: 4000,
+        is_available: true
+      }
+    ],
+    subscription_tier: 'free',
+    total_models: 2
+  };
 };
 
 
 export const checkBillingStatus = async (): Promise<BillingStatusResponse> => {
-  try {
-    const supabase = createClient();
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      throw new NoAccessTokenAvailableError();
+  // 暂时不调用后端API，直接返回默认的计费状态
+  console.log('Billing status API temporarily disabled - returning default status');
+  return {
+    status: 'healthy',
+    message: 'Billing system is temporarily disabled',
+    limits: {
+      daily_cost_limit: 1000,
+      monthly_cost_limit: 10000,
+      daily_usage: 0,
+      monthly_usage: 0
+    },
+    subscription: {
+      status: 'no_subscription',
+      plan_name: 'Free',
+      current_period_end: null
     }
-
-    const response = await fetch(`${API_URL}/billing/check-status`, {
-      headers: {
-        Authorization: `Bearer ${session.access_token}`,
-      },
-    });
-
-    if (!response.ok) {
-      const errorText = await response
-        .text()
-        .catch(() => 'No error details available');
-      console.error(
-        `Error checking billing status: ${response.status} ${response.statusText}`,
-        errorText,
-      );
-      throw new Error(
-        `Error checking billing status: ${response.statusText} (${response.status})`,
-      );
-    }
-
-    return response.json();
-  } catch (error) {
-    if (error instanceof NoAccessTokenAvailableError) {
-      throw error;
-    }
-
-    console.error('Failed to check billing status:', error);
-    throw error;
-  }
+  };
 };
 
 export const cancelSubscription = async (): Promise<CancelSubscriptionResponse> => {
@@ -2116,46 +2047,6 @@ export const cancelSubscription = async (): Promise<CancelSubscriptionResponse> 
   }
 };
 
-export const reactivateSubscription = async (): Promise<ReactivateSubscriptionResponse> => {
-  try {
-    const supabase = createClient();
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      throw new NoAccessTokenAvailableError();
-    }
-
-    const response = await fetch(`${API_URL}/billing/reactivate-subscription`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${session.access_token}`,
-      },
-    });
-
-    if (!response.ok) {
-      const errorText = await response
-        .text()
-        .catch(() => 'No error details available');
-      console.error(
-        `Error reactivating subscription: ${response.status} ${response.statusText}`,
-        errorText,
-      );
-      throw new Error(
-        `Error reactivating subscription: ${response.statusText} (${response.status})`,
-      );
-    }
-
-    return response.json();
-  } catch (error) {
-    console.error('Failed to reactivate subscription:', error);
-    handleApiError(error, { operation: 'reactivate subscription', resource: 'subscription' });
-    throw error;
-  }
-};
-
 // Transcription API Types
 export interface TranscriptionResponse {
   text: string;
@@ -2163,47 +2054,9 @@ export interface TranscriptionResponse {
 
 // Transcription API Functions
 export const transcribeAudio = async (audioFile: File): Promise<TranscriptionResponse> => {
-  try {
-    const supabase = createClient();
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      throw new NoAccessTokenAvailableError();
-    }
-
-    const formData = new FormData();
-    formData.append('audio_file', audioFile);
-
-    const response = await fetch(`${API_URL}/transcription`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${session.access_token}`,
-      },
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const errorText = await response
-        .text()
-        .catch(() => 'No error details available');
-      console.error(
-        `Error transcribing audio: ${response.status} ${response.statusText}`,
-      );
-      throw new Error(
-        `Error transcribing audio: ${response.statusText} (${response.status})`,
-      );
-    }
-
-    return response.json();
-  } catch (error) {
-    if (error instanceof NoAccessTokenAvailableError) {
-      throw error;
-    }
-
-    console.error('Failed to transcribe audio:', error);
-    handleApiError(error, { operation: 'transcribe audio', resource: 'speech-to-text' });
-    throw error;
-  }
+  // 暂时不调用后端API，直接返回模拟的转录结果
+  console.log('Transcription API temporarily disabled - returning mock transcription');
+  return {
+    text: "This is a mock transcription result. Please implement the actual transcription API."
+  };
 };

@@ -194,19 +194,45 @@ class AuthClient {
 
   // 获取当前用户
   async getUser(): Promise<{ data: { user: User | null }, error: string | null }> {
-    const { data: { session }, error } = await this.getSession();
-    
-    if (error || !session) {
+    try {
+      const { data: { session }, error } = await this.getSession();
+      
+      if (error || !session) {
+        return {
+          data: { user: null },
+          error
+        };
+      }
+
+      // 调用后端API获取最新的用户信息
+      const response = await fetch(`${API_URL}/auth/me`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+      });
+
+      if (!response.ok) {
+        return {
+          data: { user: session.user }, // 如果API失败，返回session中的用户信息
+          error: null
+        };
+      }
+
+      const userData = await response.json();
       return {
-        data: { user: null },
-        error
+        data: { user: userData },
+        error: null
+      };
+    } catch (error: any) {
+      // 如果API调用失败，返回session中的用户信息
+      const { data: { session }, error: sessionError } = await this.getSession();
+      return {
+        data: { user: session?.user || null },
+        error: sessionError
       };
     }
-
-    return {
-      data: { user: session.user },
-      error: null
-    };
   }
 
   // 刷新token

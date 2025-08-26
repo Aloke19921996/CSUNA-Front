@@ -40,16 +40,42 @@ export type Thread = {
   
 
   export const getThread = async (threadId: string): Promise<Thread> => {
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from('threads')
-      .select('*')
-      .eq('thread_id', threadId)
-      .single();
-  
-    if (error) throw error;
-  
-    return data;
+    try {
+      const supabase = createClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.access_token) {
+        throw new Error('No access token available');
+      }
+
+      if (!API_URL) {
+        throw new Error(
+          'Backend URL is not configured. Set NEXT_PUBLIC_BACKEND_URL in your environment.',
+        );
+      }
+
+      const response = await fetch(`${API_URL}/threads/${threadId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        cache: 'no-store',
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          `Error getting thread: ${response.statusText} (${response.status})`,
+        );
+      }
+
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      throw error;
+    }
   };
 
 export const updateThread = async (
@@ -246,70 +272,51 @@ export const getPublicProjects = async (): Promise<Project[]> => {
 
 
   export const getProject = async (projectId: string): Promise<Project> => {
-    const supabase = createClient();
-  
     try {
-      const { data, error } = await supabase
-        .from('projects')
-        .select('*')
-        .eq('project_id', projectId)
-        .single();
-  
-      if (error) {
-        // Handle the specific "no rows returned" error from Supabase
-        if (error.code === 'PGRST116') {
-          throw new Error(`Project not found or not accessible: ${projectId}`);
-        }
-        throw error;
+      const supabase = createClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.access_token) {
+        throw new Error('No access token available');
       }
 
-      // If project has a sandbox, ensure it's started
-      if (data.sandbox?.id) {
-        // Fire off sandbox activation without blocking
-        const ensureSandboxActive = async () => {
-          try {
-            const {
-              data: { session },
-            } = await supabase.auth.getSession();
-  
-            // For public projects, we don't need authentication
-            const headers: Record<string, string> = {
-              'Content-Type': 'application/json',
-            };
-  
-            if (session?.access_token) {
-              headers['Authorization'] = `Bearer ${session.access_token}`;
-            }
-            const response = await fetch(
-              `${API_URL}/project/${projectId}/sandbox/ensure-active`,
-              {
-                method: 'POST',
-                headers,
-              },
-            );
-  
-            if (!response.ok) {
-              const errorText = await response
-                .text()
-                .catch(() => 'No error details available');
-            }
-          } catch (sandboxError) {
-            console.warn('Failed to ensure sandbox is active:', sandboxError);
-          }
-        };
-  
-        // Start the sandbox activation without awaiting
-        ensureSandboxActive();
+      if (!API_URL) {
+        throw new Error(
+          'Backend URL is not configured. Set NEXT_PUBLIC_BACKEND_URL in your environment.',
+        );
       }
-  
-      // Map database fields to our Project type
+
+      const response = await fetch(`${API_URL}/projects/${projectId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        cache: 'no-store',
+      });
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          throw new Error(`Project not found or not accessible: ${projectId}`);
+        }
+        throw new Error(
+          `Error getting project: ${response.statusText} (${response.status})`,
+        );
+      }
+
+      const data = await response.json();
+      
+      // Map to Project type
       const mappedProject: Project = {
-        id: data.project_id,
+        id: data.project_id || data.id,
         name: data.name || '',
         description: data.description || '',
         account_id: data.account_id,
         is_public: data.is_public || false,
         created_at: data.created_at,
+        updated_at: data.updated_at,
         sandbox: data.sandbox || {
           id: '',
           pass: '',
@@ -317,7 +324,7 @@ export const getPublicProjects = async (): Promise<Project[]> => {
           sandbox_url: '',
         },
       };
-  
+
       return mappedProject;
     } catch (error) {
       console.error(`Error fetching project ${projectId}:`, error);

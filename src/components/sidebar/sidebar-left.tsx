@@ -43,6 +43,7 @@ import { cn } from '@/lib/utils';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useFeatureFlags } from '@/lib/feature-flags';
 import posthog from 'posthog-js';
+import { authClient } from '@/lib/auth/client';
 // Floating mobile menu button component
 function FloatingMobileMenuButton() {
   const { setOpenMobile, openMobile } = useSidebar();
@@ -103,17 +104,23 @@ export function SidebarLeft({
   
   useEffect(() => {
     const fetchUserData = async () => {
-      const supabase = createClient();
-      const { data } = await supabase.auth.getUser();
-
-      if (data.user) {
+      try {
+        const { data: { user: userData }, error } = await authClient.instance.getUser();
+        
+        if (userData && !error) {
+          setUser({
+            name: userData.name || userData.email?.split('@')[0] || 'User',
+            email: userData.email || '',
+            avatar: userData.metadata?.avatar_url || '',
+          });
+        }
+      } catch (error) {
+        console.error('Failed to fetch user data:', error);
+        // 设置默认用户信息
         setUser({
-          name:
-            data.user.user_metadata?.name ||
-            data.user.email?.split('@')[0] ||
-            'User',
-          email: data.user.email || '',
-          avatar: data.user.user_metadata?.avatar_url || '',
+          name: 'User',
+          email: 'user@example.com',
+          avatar: '',
         });
       }
     };
