@@ -43,6 +43,25 @@ export const MODELS = {
     recommended: true,
     lowQuality: false
   },
+  // OpenAI models
+  'gpt-4o': {
+    tier: 'premium',
+    priority: 98,
+    recommended: true,
+    lowQuality: false
+  },
+  'gpt-4o-mini': {
+    tier: 'free',
+    priority: 95,
+    recommended: false,
+    lowQuality: false
+  },
+  'gpt-3.5-turbo': {
+    tier: 'free',
+    priority: 85,
+    recommended: false,
+    lowQuality: true
+  },
 
   // 'gemini-flash-2.5': { 
   //   tier: 'free', 

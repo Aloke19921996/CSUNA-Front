@@ -1979,10 +1979,52 @@ export const getAvailableModels = async (): Promise<AvailableModelsResponse> => 
         supports_thinking: true,
         max_thinking_tokens: 4000,
         is_available: true
+      },
+      {
+        id: 'gpt-4o',
+        short_name: 'gpt-4o',
+        display_name: 'GPT-4o',
+        created_by: 'OpenAI',
+        model_id: 'gpt-4o',
+        requires_subscription: true,
+        vision_enabled: true,
+        input_cost_per_million_tokens: 0.000002500,
+        output_cost_per_million_tokens: 0.000010000,
+        supports_thinking: false,
+        max_thinking_tokens: 0,
+        is_available: true
+      },
+      {
+        id: 'gpt-4o-mini',
+        short_name: 'gpt-4o-mini',
+        display_name: 'GPT-4o Mini',
+        created_by: 'OpenAI',
+        model_id: 'gpt-4o-mini',
+        requires_subscription: false,
+        vision_enabled: true,
+        input_cost_per_million_tokens: 0.000000150,
+        output_cost_per_million_tokens: 0.000000600,
+        supports_thinking: false,
+        max_thinking_tokens: 0,
+        is_available: true
+      },
+      {
+        id: 'gpt-3.5-turbo',
+        short_name: 'gpt-3.5-turbo',
+        display_name: 'GPT-3.5 Turbo',
+        created_by: 'OpenAI',
+        model_id: 'gpt-3.5-turbo',
+        requires_subscription: false,
+        vision_enabled: false,
+        input_cost_per_million_tokens: 0.000000500,
+        output_cost_per_million_tokens: 0.000001500,
+        supports_thinking: false,
+        max_thinking_tokens: 0,
+        is_available: true
       }
     ],
     subscription_tier: 'free',
-    total_models: 2
+    total_models: 5
   };
 };
 
