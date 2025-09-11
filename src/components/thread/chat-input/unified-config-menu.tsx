@@ -222,7 +222,10 @@ const LoggedInMenu: React.FC<UnifiedConfigMenuProps> = ({
         return found;
     }, [agents, selectedAgentId]);
 
-    const currentAgentIdForPlaybooks = isLoggedIn ? displayAgent?.agent_id || '' : '';
+    const currentAgentIdForPlaybooks = useMemo(() => {
+        return isLoggedIn && displayAgent?.agent_id ? displayAgent.agent_id : '';
+    }, [isLoggedIn, displayAgent?.agent_id]);
+    
     const { data: playbooks = [], isLoading: playbooksLoading } = useAgentWorkflows(currentAgentIdForPlaybooks);
     const [playbooksExpanded, setPlaybooksExpanded] = useState(true);
 

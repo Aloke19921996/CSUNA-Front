@@ -29,8 +29,45 @@ export function GenericToolView({
 }: ToolViewProps) {
   const toolTitle = getToolTitle(name);
 
-  const formatContent = (content: any) => {
+  const formatContent = (content: any, isAssistant: boolean = false) => {
     if (!content) return null;
+
+    // Parse the content if it's a string
+    let parsedContent = content;
+    if (typeof content === 'string') {
+      try {
+        parsedContent = JSON.parse(content);
+      } catch {
+        parsedContent = content;
+      }
+    }
+
+    // Handle new format: assistant message with tool_calls
+    if (isAssistant && parsedContent?.tool_calls && Array.isArray(parsedContent.tool_calls)) {
+      const toolCall = parsedContent.tool_calls[0];
+      if (toolCall?.function) {
+        const formatted: any = {
+          tool: toolCall.function.name || 'unknown',
+        };
+
+        if (toolCall.function.arguments && Object.keys(toolCall.function.arguments).length > 0) {
+          formatted.parameters = toolCall.function.arguments;
+        }
+
+        formatted.success = true;
+        return JSON.stringify(formatted, null, 2);
+      }
+    }
+
+    // Handle new format: tool result with name and content
+    if (!isAssistant && parsedContent?.name && parsedContent?.content) {
+      const formatted: any = {
+        tool: parsedContent.name,
+        output: parsedContent.content,
+        success: true
+      };
+      return JSON.stringify(formatted, null, 2);
+    }
 
     // Use the new parser for backwards compatibility
     const { toolResult } = extractToolData(content);
@@ -57,27 +94,27 @@ export function GenericToolView({
     }
 
     // Fallback to legacy format handling
-    if (typeof content === 'object') {
+    if (typeof parsedContent === 'object') {
       // Check for direct structured format (legacy)
-      if ('tool_name' in content || 'xml_tag_name' in content) {
+      if ('tool_name' in parsedContent || 'xml_tag_name' in parsedContent) {
         const formatted: any = {
-          tool: content.tool_name || content.xml_tag_name || 'unknown',
+          tool: parsedContent.tool_name || parsedContent.xml_tag_name || 'unknown',
         };
 
-        if (content.parameters && Object.keys(content.parameters).length > 0) {
-          formatted.parameters = content.parameters;
+        if (parsedContent.parameters && Object.keys(parsedContent.parameters).length > 0) {
+          formatted.parameters = parsedContent.parameters;
         }
 
-        if (content.result) {
-          formatted.result = content.result;
+        if (parsedContent.result) {
+          formatted.result = parsedContent.result;
         }
 
         return JSON.stringify(formatted, null, 2);
       }
 
       // Check if it has a content field that might contain the structured data (legacy)
-      if ('content' in content && typeof content.content === 'object') {
-        const innerContent = content.content;
+      if ('content' in parsedContent && typeof parsedContent.content === 'object') {
+        const innerContent = parsedContent.content;
         if ('tool_name' in innerContent || 'xml_tag_name' in innerContent) {
           const formatted: any = {
             tool: innerContent.tool_name || innerContent.xml_tag_name || 'unknown',
@@ -115,11 +152,11 @@ export function GenericToolView({
   };
 
   const formattedAssistantContent = React.useMemo(
-    () => formatContent(assistantContent),
+    () => formatContent(assistantContent, true),
     [assistantContent],
   );
   const formattedToolContent = React.useMemo(
-    () => formatContent(toolContent),
+    () => formatContent(toolContent, false),
     [toolContent],
   );
 

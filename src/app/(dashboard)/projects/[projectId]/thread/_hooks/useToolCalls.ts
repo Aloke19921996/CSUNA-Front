@@ -102,24 +102,73 @@ export function useToolCalls(
 
   useEffect(() => {
     const historicalToolPairs: ToolCallInput[] = [];
-    const messageIdToIndex = new Map<string, number>();
+    const messageIdToToolIndices = new Map<string, number[]>();
     const assistantMessages = messages.filter(m => m.type === 'assistant' && m.message_id);
 
+    console.log('🔧 [useToolCalls] Processing messages:', {
+      totalMessages: messages.length,
+      assistantMessages: assistantMessages.length
+    });
+
     assistantMessages.forEach(assistantMsg => {
-      const resultMessage = messages.find(toolMsg => {
-        if (toolMsg.type !== 'tool' || !toolMsg.metadata || !assistantMsg.message_id) return false;
-        try {
-          const metadata = safeJsonParse<ParsedMetadata>(toolMsg.metadata, {});
-          return metadata.assistant_message_id === assistantMsg.message_id;
-        } catch (e) {
-          return false;
-        }
+      console.log('🔧 [useToolCalls] Processing assistant message:', {
+        messageId: assistantMsg.message_id,
+        content: assistantMsg.content
       });
 
-      if (resultMessage) {
+      // Parse tool calls from assistant message
+      let toolCalls: Array<{ id: string; function?: { name?: string }; name?: string }> = [];
+      
+      try {
+        const assistantContentParsed = safeJsonParse<{
+          tool_calls?: Array<{ id: string; function?: { name?: string }; name?: string }>;
+        }>(assistantMsg.content, {});
+        
+        if (assistantContentParsed.tool_calls && assistantContentParsed.tool_calls.length > 0) {
+          toolCalls = assistantContentParsed.tool_calls;
+          console.log('🔧 [useToolCalls] Found tool calls:', toolCalls);
+        }
+      } catch (err) {
+        console.error('🔧 [useToolCalls] Error parsing assistant content:', err);
+      }
+
+      // If no tool calls found, skip this message
+      if (toolCalls.length === 0) {
+        console.log('🔧 [useToolCalls] No tool calls found in assistant message:', assistantMsg.message_id);
+        return;
+      }
+
+      // Process each tool call
+      const toolIndicesForThisMessage: number[] = [];
+      
+      toolCalls.forEach((toolCall, toolCallIndex) => {
+        console.log('🔧 [useToolCalls] Processing tool call:', {
+          toolCallId: toolCall.id,
+          toolCallIndex,
+          functionName: toolCall.function?.name || toolCall.name
+        });
+
+        // Find corresponding tool result by tool_call_id
+        const resultMessage = messages.find(toolMsg => {
+          if (toolMsg.type !== 'tool' || !toolMsg.metadata || !assistantMsg.message_id) return false;
+          try {
+            const metadata = safeJsonParse<ParsedMetadata>(toolMsg.metadata, {});
+            const matches = metadata.assistant_message_id === assistantMsg.message_id && 
+                           metadata.tool_call_id === toolCall.id;
+            return matches;
+          } catch (e) {
+            return false;
+          }
+        });
+
+        if (!resultMessage) {
+          console.log('🔧 [useToolCalls] No tool result found for tool call:', toolCall.id);
+          return;
+        }
+
         let toolName = 'unknown';
         let isSuccess = true;
-        
+
         // First try to parse the new format from the tool message
         const toolContentParsed = parseToolContent(resultMessage.content);
         
@@ -132,34 +181,16 @@ export function useToolCalls(
             isSuccess = toolContentParsed.result.success !== false;
           }
         } else {
-          // Fall back to old format parsing
+          console.log('🔧 [useToolCalls] Tool content parsing failed, trying fallback methods');
+          
+          // Fall back to extracting tool name from tool call
           try {
-            const assistantContent = (() => {
-              try {
-                const parsed = safeJsonParse<ParsedContent>(assistantMsg.content, {});
-                return parsed.content || assistantMsg.content;
-              } catch {
-                return assistantMsg.content;
-              }
-            })();
-            
-            const extractedToolName = extractToolName(assistantContent);
-            if (extractedToolName) {
-              toolName = extractedToolName;
-            } else {
-              const assistantContentParsed = safeJsonParse<{
-                tool_calls?: Array<{ function?: { name?: string }; name?: string }>;
-              }>(assistantMsg.content, {});
-              if (
-                assistantContentParsed.tool_calls &&
-                assistantContentParsed.tool_calls.length > 0
-              ) {
-                const firstToolCall = assistantContentParsed.tool_calls[0];
-                const rawName = firstToolCall.function?.name || firstToolCall.name || 'unknown';
-                toolName = rawName.replace(/_/g, '-').toLowerCase();
-              }
-            }
-          } catch { }
+            const rawName = toolCall.function?.name || toolCall.name || 'unknown';
+            toolName = rawName.replace(/_/g, '-').toLowerCase();
+            console.log('🔧 [useToolCalls] Extracted tool name from tool call:', toolName);
+          } catch (err) {
+            console.error('🔧 [useToolCalls] Error extracting tool name:', err);
+          }
 
           // Parse success status from old format
           try {
@@ -183,11 +214,13 @@ export function useToolCalls(
                   toolContent.includes('failure'));
               }
             }
-          } catch { }
+          } catch (err) {
+            console.error('🔧 [useToolCalls] Error parsing success status:', err);
+          }
         }
 
         const toolIndex = historicalToolPairs.length;
-        historicalToolPairs.push({
+        const toolCallInput = {
           assistantCall: {
             name: toolName,
             content: assistantMsg.content,
@@ -198,16 +231,42 @@ export function useToolCalls(
             isSuccess: isSuccess,
             timestamp: resultMessage.created_at,
           },
+        };
+
+        console.log('🔧 [useToolCalls] Created tool call pair:', {
+          index: toolIndex,
+          toolName,
+          toolCallId: toolCall.id,
+          isSuccess,
+          toolCallInput
         });
 
-        // Map the assistant message ID to its tool index
-        if (assistantMsg.message_id) {
-          messageIdToIndex.set(assistantMsg.message_id, toolIndex);
-        }
+        historicalToolPairs.push(toolCallInput);
+        toolIndicesForThisMessage.push(toolIndex);
+      });
+
+      // Map the assistant message ID to all its tool indices
+      if (assistantMsg.message_id && toolIndicesForThisMessage.length > 0) {
+        messageIdToToolIndices.set(assistantMsg.message_id, toolIndicesForThisMessage);
       }
     });
 
+    console.log('🔧 [useToolCalls] Final historical tool pairs:', {
+      count: historicalToolPairs.length,
+      pairs: historicalToolPairs,
+      messageToToolIndices: Object.fromEntries(messageIdToToolIndices)
+    });
+
+    // Update the ref to store the mapping (convert to old format for compatibility)
+    const messageIdToIndex = new Map<string, number>();
+    messageIdToToolIndices.forEach((indices, messageId) => {
+      // For compatibility, store the last tool index for each message
+      if (indices.length > 0) {
+        messageIdToIndex.set(messageId, indices[indices.length - 1]);
+      }
+    });
     assistantMessageToToolIndex.current = messageIdToIndex;
+    
     setToolCalls(historicalToolPairs);
 
     if (historicalToolPairs.length > 0) {

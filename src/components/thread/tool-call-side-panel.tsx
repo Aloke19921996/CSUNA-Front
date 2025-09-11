@@ -293,12 +293,12 @@ export function ToolCallSidePanel({
       }
     } else if (hasNewSnapshots && navigationMode === 'manual') {
     }
-  }, [toolCalls, navigationMode, toolCallSnapshots.length, isInitialized]);
+  }, [toolCalls, navigationMode, isInitialized]);
 
   React.useEffect(() => {
     // This is used to sync the internal index to the current index
     setInternalIndex(Math.min(currentIndex, toolCallSnapshots.length - 1));
-  }, [currentIndex, toolCallSnapshots.length]);
+  }, [currentIndex, toolCallSnapshots]);
 
   const safeInternalIndex = Math.min(internalIndex, Math.max(0, toolCallSnapshots.length - 1));
   const currentSnapshot = toolCallSnapshots[safeInternalIndex];
