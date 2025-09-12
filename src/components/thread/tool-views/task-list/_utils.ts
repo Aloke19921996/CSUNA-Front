@@ -50,18 +50,6 @@ export function extractTaskListData(
           return { sections: outputData.sections, total_tasks: outputData.total_tasks, total_sections: outputData.total_sections };
         }
       }
-
-      // Check for result field (new backend format)
-      if (parsedContent.result) {
-        const resultData = parseContent(parsedContent.result);
-        if (resultData?.sections && Array.isArray(resultData.sections)) {
-          return { 
-            sections: resultData.sections, 
-            total_tasks: resultData.total_tasks, 
-            total_sections: resultData.total_sections 
-          };
-        }
-      }
   
       // Check for direct sections array
       if (parsedContent.sections && Array.isArray(parsedContent.sections)) {

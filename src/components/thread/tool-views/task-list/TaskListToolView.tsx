@@ -92,15 +92,6 @@ export const TaskListToolView: React.FC<ToolViewProps> = ({
   const taskData = extractTaskListData(assistantContent, toolContent)
   const toolTitle = getToolTitle(name)
 
-  // Debug logging
-  console.log('🔧 [TaskListToolView] Debug info:', {
-    name,
-    assistantContent: assistantContent?.substring(0, 200) + '...',
-    toolContent: toolContent?.substring(0, 200) + '...',
-    taskData,
-    isStreaming
-  })
-
   // Process task data
   const sections = taskData?.sections || []
   const allTasks = sections.flatMap((section) => section.tasks)
