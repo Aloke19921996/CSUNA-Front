@@ -22,6 +22,13 @@ export function extractTaskListData(
     assistantContent?: string, 
     toolContent?: string
   ): TaskListData | null {
+    // Debug logging
+    console.log('🔍 [extractTaskListData] Input:', {
+      assistantContent: typeof assistantContent,
+      assistantContentPreview: typeof assistantContent === 'string' ? assistantContent.slice(0, 200) + '...' : assistantContent,
+      toolContent: typeof toolContent,
+      toolContentPreview: typeof toolContent === 'string' ? toolContent.slice(0, 200) + '...' : toolContent,
+    });
     const parseContent = (content: any): any => {
       if (typeof content === 'string') {
         try {
@@ -39,7 +46,72 @@ export function extractTaskListData(
       if (!parsedContent || typeof parsedContent !== 'object') {
         return null;
       }
+
+      // Check for tool_call_chunk format with nested JSON in arguments
+      if (parsedContent.status_type === 'tool_call_chunk' && parsedContent.tool_call_chunk?.function?.arguments) {
+        const argumentsContent = parsedContent.tool_call_chunk.function.arguments;
+        
+        // If arguments is a string, parse it
+        if (typeof argumentsContent === 'string') {
+          try {
+            const argumentsData = JSON.parse(argumentsContent);
+            if (argumentsData.sections && Array.isArray(argumentsData.sections)) {
+              // Convert simple task arrays to full task objects for tool_call_chunk
+              const convertedSections = argumentsData.sections.map((section: any, sectionIndex: number) => ({
+                id: `section-${sectionIndex}`,
+                title: section.title,
+                tasks: Array.isArray(section.tasks) 
+                  ? section.tasks.map((task: string | any, taskIndex: number) => {
+                      if (typeof task === 'string') {
+                        return {
+                          id: `task-${sectionIndex}-${taskIndex}`,
+                          content: task,
+                          status: 'pending',
+                          section_id: `section-${sectionIndex}`
+                        };
+                      }
+                      return task; // Already a complete task object
+                    })
+                  : []
+              }));
+              
+              const totalTasks = convertedSections.reduce((sum: number, section: any) => 
+                sum + (section.tasks?.length || 0), 0
+              );
+              return { 
+                sections: convertedSections,
+                total_tasks: totalTasks,
+                total_sections: convertedSections.length
+              };
+            }
+          } catch (e) {
+            // If parsing fails, continue with other checks
+          }
+        } else if (argumentsContent?.sections && Array.isArray(argumentsContent.sections)) {
+          // If arguments is already an object
+          const totalTasks = argumentsContent.sections.reduce((sum: number, section: any) => 
+            sum + (section.tasks?.length || 0), 0
+          );
+          return { 
+            sections: argumentsContent.sections,
+            total_tasks: totalTasks,
+            total_sections: argumentsContent.sections.length
+          };
+        }
+      }
   
+      // Check for tool result format (from tool execution)
+      if (parsedContent.result && parsedContent.tool_name === 'create_tasks') {
+        const resultData = parseContent(parsedContent.result);
+        if (resultData?.sections && Array.isArray(resultData.sections)) {
+          return { 
+            sections: resultData.sections, 
+            total_tasks: resultData.total_tasks, 
+            total_sections: resultData.total_sections 
+          };
+        }
+      }
+
       // Check for tool_execution format
       if (parsedContent.tool_execution?.result?.output) {
         const output = parsedContent.tool_execution.result.output;
@@ -67,5 +139,17 @@ export function extractTaskListData(
 
   
     // Try tool content first, then assistant content
-    return extractFromNewFormat(toolContent) || extractFromNewFormat(assistantContent);
+    const result = extractFromNewFormat(toolContent) || extractFromNewFormat(assistantContent);
+    
+    console.log('🎯 [extractTaskListData] Result:', {
+      hasResult: !!result,
+      sectionsCount: result?.sections?.length || 0,
+      totalTasks: result?.total_tasks || 0,
+      firstSectionPreview: result?.sections?.[0] ? {
+        title: result.sections[0].title,
+        tasksCount: result.sections[0].tasks?.length || 0
+      } : null
+    });
+    
+    return result;
   }

@@ -92,13 +92,37 @@ export const TaskListToolView: React.FC<ToolViewProps> = ({
   const taskData = extractTaskListData(assistantContent, toolContent)
   const toolTitle = getToolTitle(name)
 
+  // Debug logging
+  console.log('📋 [TaskListToolView] Props & Data:', {
+    name,
+    isStreaming,
+    isSuccess,
+    assistantContentType: typeof assistantContent,
+    toolContentType: typeof toolContent,
+    taskData: taskData ? {
+      sectionsCount: taskData.sections?.length || 0,
+      totalTasks: taskData.total_tasks,
+      firstSection: taskData.sections?.[0]?.title
+    } : null
+  });
+
   // Process task data
   const sections = taskData?.sections || []
   const allTasks = sections.flatMap((section) => section.tasks)
-  const totalTasks = taskData?.total_tasks || 0
+  const totalTasks = taskData?.total_tasks || allTasks.length
 
   const completedTasks = allTasks.filter((t) => t.status === "completed").length
-  const hasData = taskData?.total_tasks && taskData?.total_tasks > 0
+  const hasData = sections.length > 0 && allTasks.length > 0
+
+  // Debug processed data
+  console.log('🔄 [TaskListToolView] Processed Data:', {
+    sectionsLength: sections.length,
+    allTasksLength: allTasks.length,
+    totalTasks,
+    completedTasks,
+    hasData,
+    renderCondition: isStreaming ? 'streaming' : hasData ? 'hasData' : 'noData'
+  });
 
   return (
     <Card className="gap-0 flex border shadow-none border-t border-b-0 border-x-0 p-0 rounded-none flex-col h-full overflow-hidden bg-card">

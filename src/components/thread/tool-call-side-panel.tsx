@@ -239,15 +239,26 @@ export function ToolCallSidePanel({
 
   React.useEffect(() => {
     const newSnapshots = toolCalls.map((toolCall, index) => ({
-      id: `${index}-${toolCall.assistantCall.timestamp || Date.now()}`,
+      id: `${index}-${toolCall.assistantCall.timestamp || 'no-timestamp'}`,
       toolCall,
       index,
-      timestamp: Date.now(),
+      timestamp: parseInt(toolCall.assistantCall.timestamp || toolCall.toolResult?.timestamp || '0') || index,
     }));
 
-    const hadSnapshots = toolCallSnapshots.length > 0;
-    const hasNewSnapshots = newSnapshots.length > toolCallSnapshots.length;
-    setToolCallSnapshots(newSnapshots);
+    // 检查是否真的有变化，避免无意义的更新
+    const hasChanged = 
+      newSnapshots.length !== toolCallSnapshots.length ||
+      newSnapshots.some((snapshot, index) => {
+        const existing = toolCallSnapshots[index];
+        return !existing || 
+               existing.id !== snapshot.id ||
+               JSON.stringify(existing.toolCall) !== JSON.stringify(snapshot.toolCall);
+      });
+
+    if (hasChanged) {
+      const hadSnapshots = toolCallSnapshots.length > 0;
+      const hasNewSnapshots = newSnapshots.length > toolCallSnapshots.length;
+      setToolCallSnapshots(newSnapshots);
 
     if (!isInitialized && newSnapshots.length > 0) {
       const completedCount = newSnapshots.filter(s =>
@@ -292,6 +303,7 @@ export function ToolCallSidePanel({
         setInternalIndex(newSnapshots.length - 1);
       }
     } else if (hasNewSnapshots && navigationMode === 'manual') {
+    }
     }
   }, [toolCalls, navigationMode, isInitialized]);
 
