@@ -73,11 +73,11 @@ export const siteConfig = {
   nav: {
     links: [
       { id: 1, name: 'Home', href: '#hero' },
-      { id: 2, name: 'Process', href: '#process' },
+      // { id: 2, name: 'Process', href: '#process' },
       // { id: 3, name: 'Use Cases', href: '#use-cases' },
-      { id: 4, name: 'Open Source', href: '#open-source' },
-      { id: 5, name: 'Pricing', href: '#pricing' },
-      { id: 6, name: 'Enterprise', href: '/enterprise' },
+      // { id: 4, name: 'Open Source', href: '#open-source' },
+      // { id: 5, name: 'Pricing', href: '#pricing' },
+      // { id: 6, name: 'Enterprise', href: '/enterprise' },
     ],
   },
   hero: {
@@ -109,9 +109,9 @@ export const siteConfig = {
     ),
     badge: '100% OPEN SOURCE',
     githubUrl: 'https://github.com/kortix-ai/suna',
-    title: 'Kortix – Build, manage and train your AI Workforce.',
+    title: 'FuFanManus – 构建、管理和训练您的 AI 工作团队.',
     description:
-      'Kortix – open-source platform to build, manage and train your AI Workforce.',
+      'FuFanManus – 从人工到 AI 迁移的最简单方式.',
     inputPlaceholder: 'Ask Suna to...',
   },
   cloudPricingItems: [
@@ -1231,7 +1231,7 @@ export const siteConfig = {
       text: 'Get Started for free',
       href: '/auth',
     },
-    subtext: 'Build, manage and train your AI Workforce',
+    subtext: '构建、管理和训练您的 AI 工作团队',
   },
   footerLinks: [
     {

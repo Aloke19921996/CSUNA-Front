@@ -115,9 +115,13 @@ export type Project = {
 };
 
 export type Thread = {
-  thread_id: string;
+  thread_id?: string; // 原有格式
+  id?: string; // 新后端格式
   account_id: string | null;
   project_id?: string | null;
+  name?: string | null; // 后端返回的name字段
+  status?: string; // 后端返回的status字段
+  metadata?: any; // 元数据
   is_public?: boolean;
   created_at: string;
   updated_at: string;
@@ -288,6 +292,52 @@ export const getProjects = async (): Promise<Project[]> => {
   } catch (err) {
     console.error('Error fetching projects:', err);
     handleApiError(err, { operation: 'load projects', resource: 'projects' });
+    // Return empty array for permission errors to avoid crashing the UI
+    return [];
+  }
+};
+
+// 专门用于侧边栏的项目获取函数
+export const getSidebarProjects = async (): Promise<Project[]> => {
+  try {
+    const supabase = createClient();
+    const { data: { session } } = await supabase.auth.getSession();
+
+    if (!session?.access_token) {
+      throw new NoAccessTokenAvailableError();
+    }
+
+    if (!API_URL) {
+      throw new Error(
+        'Backend URL is not configured. Set NEXT_PUBLIC_BACKEND_URL in your environment.',
+      );
+    }
+
+    const response = await fetch(`${API_URL}/sidebar/projects`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${session.access_token}`,
+      },
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Failed to fetch sidebar projects:', response.status, errorText);
+      return []; // Return empty array for errors to avoid crashing the UI
+    }
+
+    const data = await response.json();
+    // 确保返回的是数组格式
+    if (Array.isArray(data)) {
+      return data;
+    } else {
+      console.warn('Backend returned non-array data for sidebar projects:', data);
+      return [];
+    }
+  } catch (err) {
+    console.error('Error fetching sidebar projects:', err);
+    handleApiError(err, { operation: 'load sidebar projects', resource: 'sidebar projects' });
     // Return empty array for permission errors to avoid crashing the UI
     return [];
   }
@@ -548,6 +598,56 @@ export const getThreads = async (projectId?: string): Promise<Thread[]> => {
   return mappedThreads;
 };
 
+// 专门用于侧边栏的线程获取函数
+export const getSidebarThreads = async (projectId?: string): Promise<Thread[]> => {
+  try {
+    const supabase = createClient();
+    const { data: { session } } = await supabase.auth.getSession();
+
+    if (!session?.access_token) {
+      throw new NoAccessTokenAvailableError();
+    }
+
+    if (!API_URL) {
+      throw new Error(
+        'Backend URL is not configured. Set NEXT_PUBLIC_BACKEND_URL in your environment.',
+      );
+    }
+
+    const url = new URL(`${API_URL}/sidebar/threads`);
+    if (projectId) {
+      url.searchParams.append('project_id', projectId);
+    }
+
+    const response = await fetch(url.toString(), {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${session.access_token}`,
+      },
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Failed to fetch sidebar threads:', response.status, errorText);
+      return [];
+    }
+
+    const data = await response.json();
+    // 确保返回的是数组格式
+    if (Array.isArray(data)) {
+      return data;
+    } else {
+      console.warn('Backend returned non-array data for sidebar threads:', data);
+      return [];
+    }
+  } catch (error) {
+    console.error('Error getting sidebar threads:', error);
+    handleApiError(error, { operation: 'load sidebar threads', resource: projectId ? `sidebar threads for project ${projectId}` : 'sidebar threads' });
+    return [];
+  }
+};
+
 export const getThread = async (threadId: string): Promise<Thread> => {
   try {
     const supabase = createClient();
@@ -676,17 +776,42 @@ export const getMessages = async (threadId: string): Promise<Message[]> => {
 
     const data = await response.json();
     
-    // 确保返回的是数组格式
+    let messages: any[] = [];
+    
+    // 提取消息数组
     if (Array.isArray(data)) {
-      return data;
+      messages = data;
     } else if (data && Array.isArray(data.messages)) {
-      return data.messages;
+      messages = data.messages;
     } else if (data && Array.isArray(data.data)) {
-      return data.data;
+      messages = data.data;
     } else {
       console.warn('Messages API returned unexpected format:', data);
       return [];
     }
+    
+    // 映射后端数据格式到前端期望的格式
+    const mappedMessages = messages.map((msg: any) => ({
+      message_id: msg.message_id || msg.id,
+      thread_id: msg.thread_id,
+      type: msg.type, // 'user' | 'assistant' 等
+      role: msg.type, // 添加role字段
+      is_llm_message: msg.is_llm_message || false,
+      content: typeof msg.content === 'string' ? msg.content : JSON.stringify(msg.content),
+      metadata: msg.metadata ? (typeof msg.metadata === 'string' ? msg.metadata : JSON.stringify(msg.metadata)) : '{}',
+      created_at: msg.created_at,
+      updated_at: msg.updated_at || msg.created_at, // 如果没有updated_at，使用created_at
+      agent_id: msg.agent_id,
+      agent_version_id: msg.agent_version_id,
+      agents: msg.agents,
+      author: msg.author, // 保留原有字段
+      event_id: msg.event_id, // 保留原有字段
+    }));
+    
+    console.log('🔍 [getMessages] 原始数据:', messages);
+    console.log('🔍 [getMessages] 映射后数据:', mappedMessages);
+    
+    return mappedMessages;
   } catch (error) {
     handleApiError(error, { operation: 'load messages', resource: `messages for thread ${threadId}` });
     throw error;

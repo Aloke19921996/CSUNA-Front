@@ -44,6 +44,18 @@ export function useThreadData(threadId: string, projectId: string): UseThreadDat
 
   const threadQuery = useThreadQuery(threadId);
   const messagesQuery = useMessagesQuery(threadId);
+
+  // 调试React Query状态
+  console.log('🔎 [useThreadData] messagesQuery完整状态:', {
+    data: messagesQuery.data,
+    status: messagesQuery.status,
+    isLoading: messagesQuery.isLoading,
+    isFetching: messagesQuery.isFetching,
+    isError: messagesQuery.isError,
+    error: messagesQuery.error,
+    enabled: !!threadId,
+    threadId
+  });
   const projectQuery = useProjectQuery(projectId);
   const agentRunsQuery = useAgentRunsQuery(threadId);
   
@@ -83,7 +95,7 @@ export function useThreadData(threadId: string, projectId: string): UseThreadDat
         }
 
         if (messagesQuery.data && !messagesLoadedRef.current) {
-          // (debug logs removed)
+          console.log('🔍 [useThreadData] 接收到消息数据:', messagesQuery.data);
 
           const unifiedMessages = (messagesQuery.data || [])
             .filter((msg) => msg.type !== 'status')
@@ -99,6 +111,8 @@ export function useThreadData(threadId: string, projectId: string): UseThreadDat
               agent_id: (msg as any).agent_id,
               agents: (msg as any).agents,
             }));
+            
+          console.log('🔍 [useThreadData] 过滤后的消息:', unifiedMessages);
 
           // Merge with any local messages that are not present in server data yet
           const serverIds = new Set(
@@ -116,7 +130,9 @@ export function useThreadData(threadId: string, projectId: string): UseThreadDat
             return aTime - bTime;
           });
 
+          console.log('🔍 [useThreadData] 合并后的消息:', mergedMessages);
           setMessages(mergedMessages);
+          console.log('🔍 [useThreadData] 消息已设置到state');
           // Messages set only from server merge; no cross-thread cache
           messagesLoadedRef.current = true;
 
@@ -204,11 +220,21 @@ export function useThreadData(threadId: string, projectId: string): UseThreadDat
       timestamp: Date.now()
     });
     
+    console.log('📡 [useThreadData] 详细检查条件:', {
+      hasMessagesQueryData: !!messagesQuery.data,
+      messagesQueryData: messagesQuery.data,
+      statusIsSuccess: messagesQuery.status === 'success',
+      notLoading: !isLoading,
+      willEnterIf: messagesQuery.data && messagesQuery.status === 'success' && !isLoading
+    });
+    
     if (messagesQuery.data && messagesQuery.status === 'success' && !isLoading) {
       // (debug logs removed)
       
       // Always reload messages when thread data changes or we have more raw messages than processed
       const shouldReload = messages.length === 0 || messagesQuery.data.length > messages.length + 50; // Allow for status messages
+      
+
       
       if (shouldReload) {
         // (debug logs removed)
@@ -246,6 +272,7 @@ export function useThreadData(threadId: string, projectId: string): UseThreadDat
           });
           
           // 🎯 深度比较：只有内容真正改变时才更新引用（基于测试页面成功经验）
+          
           if (prev && prev.length === merged.length) {
             const hasChanges = prev.some((prevMsg, index) => {
               const mergedMsg = merged[index];
@@ -255,6 +282,8 @@ export function useThreadData(threadId: string, projectId: string): UseThreadDat
                      prevMsg.type !== mergedMsg.type ||
                      prevMsg.metadata !== mergedMsg.metadata;
             });
+            
+
             
             if (!hasChanges) {
               console.log('✅ [useThreadData] Messages unchanged, reusing prev reference');

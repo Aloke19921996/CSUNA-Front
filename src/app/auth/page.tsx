@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/dialog';
 import { KortixLogo } from '@/components/sidebar/kortix-logo';
 import { Ripple } from '@/components/ui/ripple';
-import { ReleaseBadge } from '@/components/auth/release-badge';
+
 
 function LoginContent() {
   const router = useRouter();
@@ -63,12 +63,12 @@ function LoginContent() {
     useState(!!isSuccessMessage);
   const [registrationEmail, setRegistrationEmail] = useState('');
 
-  const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
-  const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
-  const [forgotPasswordStatus, setForgotPasswordStatus] = useState<{
-    success?: boolean;
-    message?: string;
-  }>({});
+  // const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
+  // const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
+  // const [forgotPasswordStatus, setForgotPasswordStatus] = useState<{
+  //   success?: boolean;
+  //   message?: string;
+  // }>({});
 
   useEffect(() => {
     setMounted(true);
@@ -184,8 +184,8 @@ function LoginContent() {
       
       // 检查是否是注册成功，需要跳转到登录
       if ('redirectToLogin' in result && result.redirectToLogin) {
-        toast.success('Registration successful!', {
-          description: 'You can now sign in with your credentials.',
+        toast.success('注册成功！', {
+          description: '您现在可以使用您的凭据登录。',
           duration: 5000,
         });
         
@@ -205,7 +205,7 @@ function LoginContent() {
         return {};
       } else {
         // 其他错误消息
-        toast.error('Sign up failed', {
+        toast.error('注册失败', {
           description: resultMessage,
           duration: 5000,
         });
@@ -216,27 +216,27 @@ function LoginContent() {
     return result;
   };
 
-  const handleForgotPassword = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  // const handleForgotPassword = async (e: React.FormEvent<HTMLFormElement>) => {
+  //   e.preventDefault();
 
-    setForgotPasswordStatus({});
+  //   setForgotPasswordStatus({});
 
-    if (!forgotPasswordEmail || !forgotPasswordEmail.includes('@')) {
-      setForgotPasswordStatus({
-        success: false,
-        message: 'Please enter a valid email address',
-      });
-      return;
-    }
+  //   if (!forgotPasswordEmail || !forgotPasswordEmail.includes('@')) {
+  //     setForgotPasswordStatus({
+  //       success: false,
+  //       message: '请输入有效的邮箱地址',
+  //     });
+  //     return;
+  //   }
 
-    const formData = new FormData();
-    formData.append('email', forgotPasswordEmail);
-    formData.append('origin', window.location.origin);
+  //   const formData = new FormData();
+  //   formData.append('email', forgotPasswordEmail);
+  //   formData.append('origin', window.location.origin);
 
-    const result = await forgotPassword(null, formData);
+  //   const result = await forgotPassword(null, formData);
 
-    setForgotPasswordStatus(result);
-  };
+  //   setForgotPasswordStatus(result);
+  // };
 
   const resetRegistrationSuccess = () => {
     setRegistrationSuccess(false);
@@ -274,11 +274,11 @@ function LoginContent() {
             </div>
 
             <h1 className="text-3xl font-semibold text-foreground mb-4">
-              Check your email
+              查看您的邮箱
             </h1>
 
             <p className="text-muted-foreground mb-2">
-              We've sent a confirmation link to:
+              我们已将确认链接发送至：
             </p>
 
             <p className="text-lg font-medium mb-6">
@@ -287,7 +287,7 @@ function LoginContent() {
 
             <div className="bg-green-50 dark:bg-green-950/20 border border-green-100 dark:border-green-900/50 rounded-lg p-4 mb-8">
               <p className="text-sm text-green-800 dark:text-green-400">
-                Click the link in the email to activate your account. If you don't see the email, check your spam folder.
+                点击邮件中的链接激活您的账户。如果您没有看到邮件，请检查垃圾邮件文件夹。
               </p>
             </div>
 
@@ -296,13 +296,13 @@ function LoginContent() {
                 href="/"
                 className="flex h-11 items-center justify-center px-6 text-center rounded-lg border border-border bg-background hover:bg-accent transition-colors"
               >
-                Return to home
+                返回首页
               </Link>
               <button
                 onClick={resetRegistrationSuccess}
                 className="flex h-11 items-center justify-center px-6 text-center rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
               >
-                Back to sign in
+                返回登录
               </button>
             </div>
           </div>
@@ -326,14 +326,14 @@ function LoginContent() {
                 className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-4"
               >
                 <ArrowLeft className="h-4 w-4" />
-                Back to home
+                返回首页
               </Link>
             </div>
             <div className="w-full max-w-sm">
               <div className="mb-4 flex items-center flex-col gap-3 sm:gap-4 justify-center">
-                {customAgentsEnabled && <ReleaseBadge className='mb-2 sm:mb-4' text="Custom Agents, Playbooks, and more!" link="/changelog" />}
+
                 <h1 className="text-xl sm:text-2xl font-semibold text-foreground text-center leading-tight">
-                  {isSignUp ? 'Create your account' : 'Log into your account'}
+                  {isSignUp ? '创建您的账户' : '登录您的账户'}
                 </h1>
               </div>
             {/* 移除第三方登录，只保留邮箱密码登录 */}
@@ -342,7 +342,7 @@ function LoginContent() {
                 id="email"
                 name="email"
                 type="email"
-                placeholder="Email address"
+                placeholder="邮箱地址"
                 className="h-10 rounded-lg"
                 required
               />
@@ -350,7 +350,7 @@ function LoginContent() {
                 id="password"
                 name="password"
                 type="password"
-                placeholder="Password"
+                placeholder="密码"
                 className="h-10 rounded-lg"
                 required
               />
@@ -359,7 +359,7 @@ function LoginContent() {
                   id="confirmPassword"
                   name="confirmPassword"
                   type="password"
-                  placeholder="Confirm password"
+                  placeholder="确认密码"
                   className="h-10 rounded-lg"
                   required
                 />
@@ -369,24 +369,24 @@ function LoginContent() {
                   <SubmitButton
                     formAction={isSignUp ? handleSignUp : handleSignIn}
                     className="w-full h-10 bg-primary text-primary-foreground hover:bg-primary/90 transition-colors rounded-lg"
-                    pendingText={isSignUp ? "Creating account..." : "Signing in..."}
+                    pendingText={isSignUp ? "正在创建账户..." : "正在登录..."}
                   >
-                    {isSignUp ? 'Create account' : 'Sign in'}
+                    {isSignUp ? '创建账户' : '登录'}
                   </SubmitButton>
                 </div>
               </div>
             </form>
             
             <div className="mt-4 space-y-3 text-center text-sm">
-              {!isSignUp && (
+              {/* {!isSignUp && (
                 <button
                   type="button"
                   onClick={() => setForgotPasswordOpen(true)}
                   className="text-primary hover:underline"
                 >
-                  Forgot password?
+                  忘记密码？
                 </button>
-              )}
+              )} */}
               
               <div>
                 <Link
@@ -397,8 +397,8 @@ function LoginContent() {
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {isSignUp 
-                    ? 'Already have an account? Sign in' 
-                    : "Don't have an account? Sign up"
+                    ? '已有账户？登录' 
+                    : "没有账户？注册"
                   }
                 </Link>
               </div>
@@ -411,21 +411,21 @@ function LoginContent() {
           </div>
         </div>
       </div>
-      <Dialog open={forgotPasswordOpen} onOpenChange={setForgotPasswordOpen}>
+      {/* <Dialog open={forgotPasswordOpen} onOpenChange={setForgotPasswordOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <div className="flex items-center justify-between">
-              <DialogTitle>Reset Password</DialogTitle>
+              <DialogTitle>重置密码</DialogTitle>
             </div>
             <DialogDescription>
-              Enter your email address and we'll send you a link to reset your password.
+              输入您的邮箱地址，我们将发送重置密码链接。
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleForgotPassword} className="space-y-4">
             <Input
               id="forgot-password-email"
               type="email"
-              placeholder="Email address"
+              placeholder="邮箱地址"
               value={forgotPasswordEmail}
               onChange={(e) => setForgotPasswordEmail(e.target.value)}
               className="h-11 rounded-xl"
@@ -453,18 +453,18 @@ function LoginContent() {
                 onClick={() => setForgotPasswordOpen(false)}
                 className="h-10 px-4 border border-border bg-background hover:bg-accent transition-colors rounded-md"
               >
-                Cancel
+                取消
               </button>
               <button
                 type="submit"
                 className="h-10 px-4 bg-primary text-primary-foreground hover:bg-primary/90 transition-colors rounded-md"
               >
-                Send Reset Link
+                发送重置链接
               </button>
             </DialogFooter>
           </form>
         </DialogContent>
-      </Dialog>
+      </Dialog> */}
     </div>
   );
 }

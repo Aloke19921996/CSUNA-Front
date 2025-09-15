@@ -133,7 +133,7 @@ export function FooterSection() {
           </div>
         </div>
       </div>
-      <Link
+      {/* <Link
         href="https://www.youtube.com/watch?v=nuf5BF1jvjQ"
         target="_blank"
         rel="noopener noreferrer"
@@ -152,7 +152,7 @@ export function FooterSection() {
             flickerChance={0.1}
           />
         </div>
-      </Link>
+      </Link> */}
     </footer>
   );
 }

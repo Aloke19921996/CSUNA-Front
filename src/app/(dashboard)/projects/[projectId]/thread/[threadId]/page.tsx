@@ -43,6 +43,11 @@ export default function ThreadPage({
 }) {
   const unwrappedParams = React.use(params);
   const { projectId, threadId } = unwrappedParams;
+
+  // 确保参数存在后再进行后续逻辑
+  if (!projectId || !threadId) {
+    return <ThreadSkeleton isSidePanelOpen={false} />;
+  }
   const isMobile = useIsMobile();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -104,6 +109,20 @@ export default function ThreadPage({
     projectQuery,
     agentRunsQuery,
   } = useThreadData(threadId, projectId);
+
+  // 添加调试信息
+  React.useEffect(() => {
+    console.log('🔍 [ThreadPage] 当前messages状态:', messages);
+    console.log('🔍 [ThreadPage] messages长度:', messages?.length);
+    console.log('🔍 [ThreadPage] messages详细内容:', JSON.stringify(messages, null, 2));
+    console.log('🔍 [ThreadPage] 页面参数:', { projectId, threadId });
+    console.log('🔍 [ThreadPage] messagesQuery状态:', {
+      data: messagesQuery?.data,
+      status: messagesQuery?.status,
+      isLoading: messagesQuery?.isLoading,
+      error: messagesQuery?.error
+    });
+  }, [messages, messagesQuery, projectId, threadId]);
 
   const {
     toolCalls,

@@ -14,35 +14,65 @@ import { composioKeys } from './keys';
 import { toast } from 'sonner';
 
 export const useComposioCategories = () => {
+  // Commented out composio categories API request
   return useQuery({
     queryKey: composioKeys.categories(),
     queryFn: async (): Promise<CompositoCategoriesResponse> => {
-      const result = await composioApi.getCategories();
-      return result;
+      // Return empty response instead of making API call
+      return { success: true, categories: [], total: 0 };
+      
+      // const result = await composioApi.getCategories();
+      // return result;
     },
     staleTime: 10 * 60 * 1000,
     retry: 2,
+    enabled: false, // Disable the query entirely
   });
 };
 
 export const useComposioToolkits = (search?: string, category?: string) => {
+  // Commented out composio toolkits API request
   return useQuery({
     queryKey: composioKeys.toolkits(search, category),
     queryFn: async (): Promise<ComposioToolkitsResponse> => {
-      const result = await composioApi.getToolkits(search, category);
-      return result;
+      // Return empty response instead of making API call
+      return { 
+        success: true, 
+        toolkits: [], 
+        total_items: 0, 
+        total_pages: 0, 
+        current_page: 1, 
+        next_cursor: undefined, 
+        has_more: false 
+      };
+      
+      // const result = await composioApi.getToolkits(search, category);
+      // return result;
     },
     staleTime: 5 * 60 * 1000, 
     retry: 2,
+    enabled: false, // Disable the query entirely
   });
 };
 
 export const useComposioToolkitsInfinite = (search?: string, category?: string) => {
+  // Commented out composio toolkits infinite API request
   return useInfiniteQuery({
     queryKey: ['composio', 'toolkits', 'infinite', search, category],
     queryFn: async ({ pageParam }): Promise<ComposioToolkitsResponse> => {
-      const result = await composioApi.getToolkits(search, category, pageParam);
-      return result;
+      // Return empty response instead of making API call
+      return { 
+        success: true, 
+        toolkits: [], 
+        total_items: 0, 
+        total_pages: 0, 
+        current_page: 1, 
+        next_cursor: undefined, 
+        has_more: false 
+      };
+      
+      // const result = await composioApi.getToolkits(search, category, pageParam);
+      // return result;
     },
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => {
@@ -50,43 +80,76 @@ export const useComposioToolkitsInfinite = (search?: string, category?: string) 
     },
     staleTime: 5 * 60 * 1000,
     retry: 2,
+    enabled: false, // Disable the query entirely
   });
 };
 
 export const useComposioToolkitIcon = (toolkitSlug: string, options?: { enabled?: boolean }) => {
+  // Commented out composio toolkit icon API request
   return useQuery({
     queryKey: ['composio', 'toolkit-icon', toolkitSlug],
     queryFn: async (): Promise<{ success: boolean; icon_url?: string }> => {
-      const result = await composioApi.getToolkitIcon(toolkitSlug);
-      return result;
+      // Return empty response instead of making API call
+      return { success: true, icon_url: undefined };
+      
+      // const result = await composioApi.getToolkitIcon(toolkitSlug);
+      // return result;
     },
-    enabled: options?.enabled !== undefined ? options.enabled : !!toolkitSlug,
+    enabled: false, // Disable the query entirely
     staleTime: 60 * 60 * 1000,
     retry: 2,
   });
 };
 
 export const useComposioToolkitDetails = (toolkitSlug: string, options?: { enabled?: boolean }) => {
+  // Commented out composio toolkit details API request
   return useQuery({
     queryKey: ['composio', 'toolkit-details', toolkitSlug],
     queryFn: async (): Promise<DetailedComposioToolkitResponse> => {
-      const result = await composioApi.getToolkitDetails(toolkitSlug);
-      return result;
+      // Return empty response instead of making API call
+      return { 
+        success: true, 
+        toolkit: {
+          slug: '',
+          name: '',
+          description: '',
+          logo: '',
+          tags: [],
+          auth_schemes: [],
+          categories: [],
+          auth_config_details: [],
+          base_url: ''
+        }
+      };
+      
+      // const result = await composioApi.getToolkitDetails(toolkitSlug);
+      // return result;
     },
-    enabled: options?.enabled !== undefined ? options.enabled : !!toolkitSlug,
+    enabled: false, // Disable the query entirely
     staleTime: 10 * 60 * 1000,
     retry: 2,
   });
 };
 
 export const useComposioTools = (toolkitSlug: string, options?: { enabled?: boolean; limit?: number }) => {
+  // Commented out composio tools API request
   return useQuery({
     queryKey: ['composio', 'tools', toolkitSlug, options?.limit],
     queryFn: async (): Promise<ComposioToolsResponse> => {
-      const result = await composioApi.getTools(toolkitSlug, options?.limit);
-      return result;
+      // Return empty response instead of making API call
+      return { 
+        success: true, 
+        tools: [], 
+        total_items: 0, 
+        current_page: 1, 
+        total_pages: 0, 
+        next_cursor: undefined 
+      };
+      
+      // const result = await composioApi.getTools(toolkitSlug, options?.limit);
+      // return result;
     },
-    enabled: (options?.enabled ?? true) && !!toolkitSlug,
+    enabled: false, // Disable the query entirely
     staleTime: 10 * 60 * 1000,
     retry: 2,
   });

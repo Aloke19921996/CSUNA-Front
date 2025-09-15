@@ -108,7 +108,7 @@ export default function AccountBillingStatus({ accountId, returnUrl }: Props) {
 
   return (
     <div className="rounded-xl border shadow-sm bg-card p-6">
-      <h2 className="text-xl font-semibold mb-4">Billing Status</h2>
+      <h2 className="text-xl font-semibold mb-4">账单状态</h2>
 
       {subscriptionData ? (
         <>
@@ -116,7 +116,7 @@ export default function AccountBillingStatus({ accountId, returnUrl }: Props) {
             <div className="rounded-lg border bg-background p-4">
               <div className="flex justify-between items-center gap-4">
                 <span className="text-sm font-medium text-foreground/90">
-                  Agent Usage This Month
+                  本月AI使用量
                 </span>
                 <span className="text-sm font-medium text-card-title">
                   ${subscriptionData.current_usage?.toFixed(2) || '0'} /{' '}
@@ -124,7 +124,7 @@ export default function AccountBillingStatus({ accountId, returnUrl }: Props) {
                 </span>
                 <Button variant='outline' asChild className='text-sm'>
                   <Link href="/settings/usage-logs">
-                    Usage logs
+                    使用日志
                   </Link>
                 </Button>
               </div>
@@ -149,7 +149,7 @@ export default function AccountBillingStatus({ accountId, returnUrl }: Props) {
               onClick={() => setShowModal(true)}
               className="bg-primary hover:bg-primary/90 shadow-md hover:shadow-lg transition-all"
             >
-              Manage Subscription
+              管理订阅
             </Button>
           </div>
         </>

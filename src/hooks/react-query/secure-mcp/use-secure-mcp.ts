@@ -203,35 +203,40 @@ export function useMarketplaceTemplates(params?: {
   tags?: string;
   is_kortix_team?: boolean;
 }) {
+  // Commented out marketplace templates API request
   return useQuery({
     queryKey: ['secure-mcp', 'marketplace-templates', params],
     queryFn: async (): Promise<AgentTemplate[]> => {
-      const supabase = createClient();
-      const { data: { session } } = await supabase.auth.getSession();
+      // Return empty array instead of making API call
+      return [];
+      
+      // const supabase = createClient();
+      // const { data: { session } } = await supabase.auth.getSession();
 
-      if (!session) {
-        throw new Error('You must be logged in to view marketplace templates');
-      }
+      // if (!session) {
+      //   throw new Error('You must be logged in to view marketplace templates');
+      // }
 
-      const searchParams = new URLSearchParams();
-      if (params?.limit) searchParams.set('limit', params.limit.toString());
-      if (params?.offset) searchParams.set('offset', params.offset.toString());
-      if (params?.search) searchParams.set('search', params.search);
-      if (params?.tags) searchParams.set('tags', params.tags);
-      if (params?.is_kortix_team !== undefined) searchParams.set('is_kortix_team', params.is_kortix_team.toString());
+      // const searchParams = new URLSearchParams();
+      // if (params?.limit) searchParams.set('limit', params.limit.toString());
+      // if (params?.offset) searchParams.set('offset', params.offset.toString());
+      // if (params?.search) searchParams.set('search', params.search);
+      // if (params?.tags) searchParams.set('tags', params.tags);
+      // if (params?.is_kortix_team !== undefined) searchParams.set('is_kortix_team', params.is_kortix_team.toString());
 
-      const response = await fetch(`${API_URL}/templates/marketplace?${searchParams}`, {
-        headers: {
-          'Authorization': `Bearer ${session.access_token}`,
-        },
-      });
+      // const response = await fetch(`${API_URL}/templates/marketplace?${searchParams}`, {
+      //   headers: {
+      //     'Authorization': `Bearer ${session.access_token}`,
+      //   },
+      // });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ message: 'Unknown error' }));
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
-      }
-      return response.json();
+      // if (!response.ok) {
+      //   const errorData = await response.json().catch(() => ({ message: 'Unknown error' }));
+      //   throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+      // }
+      // return response.json();
     },
+    enabled: false, // Disable the query entirely
   });
 }
 

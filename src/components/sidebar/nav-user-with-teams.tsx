@@ -289,14 +289,14 @@ export function NavUserWithTeams({
                 <DropdownMenuItem asChild>
                   <Link href="/settings/billing">
                     <CreditCard className="h-4 w-4" />
-                    Billing
+                    账单
                   </Link>
                 </DropdownMenuItem>
                 {!flagLoading && customAgentsEnabled && (
                   <DropdownMenuItem asChild>
                     <Link href="/settings/credentials">
                       <Plug className="h-4 w-4" />
-                      Integrations
+                      集成
                     </Link>
                   </DropdownMenuItem>
                 )}
@@ -304,14 +304,14 @@ export function NavUserWithTeams({
                   <DropdownMenuItem asChild>
                     <Link href="/settings/api-keys">
                       <Key className="h-4 w-4" />
-                      API Keys (Admin)
+                      API密钥 (管理员)
                     </Link>
                   </DropdownMenuItem>
                 )}
                 {isLocalMode() && <DropdownMenuItem asChild>
                   <Link href="/settings/env-manager">
                     <KeyRound className="h-4 w-4" />
-                    Local .Env Manager
+                    本地环境管理器
                   </Link>
                 </DropdownMenuItem>}
                 {/* <DropdownMenuItem asChild>
@@ -326,7 +326,7 @@ export function NavUserWithTeams({
                   <div className="flex items-center gap-2">
                     <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
                     <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-                    <span>Theme</span>
+                    <span>主题</span>
                   </div>
                 </DropdownMenuItem>
               </DropdownMenuGroup>

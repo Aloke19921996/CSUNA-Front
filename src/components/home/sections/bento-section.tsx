@@ -37,12 +37,14 @@ export function BentoSection() {
       <div className="relative w-full px-6">
         <div className="max-w-6xl mx-auto border-l border-r border-border">
           <SectionHeader>
-            <h2 className="text-3xl md:text-4xl font-medium tracking-tighter text-center text-balance pb-1">
-              Build Your AI Worker in 3 Simple Steps
-            </h2>
-            <p className="text-muted-foreground text-center text-balance font-medium">
-              From description to deployment, create powerful AI Workers that work autonomously in minutes.
-            </p>
+            <div>
+              {/* <h2 className="text-3xl md:text-4xl font-medium tracking-tighter text-center text-balance pb-1">
+                Build Your AI Worker in 3 Simple Steps
+              </h2>
+              <p className="text-muted-foreground text-center text-balance font-medium">
+                From description to deployment, create powerful AI Workers that work autonomously in minutes.
+              </p> */}
+            </div>
           </SectionHeader>
 
           <div className="grid grid-cols-1 md:grid-cols-3 overflow-hidden border-t">

@@ -144,8 +144,8 @@ export default function UsageLogs({ accountId }: Props) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Usage Logs</CardTitle>
-          <CardDescription>Loading your token usage history...</CardDescription>
+          <CardTitle>使用日志</CardTitle>
+          <CardDescription>正在加载您的令牌使用历史...</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
@@ -162,12 +162,12 @@ export default function UsageLogs({ accountId }: Props) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Usage Logs</CardTitle>
+          <CardTitle>使用日志</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
             <p className="text-sm text-destructive">
-              Error: {error.message || 'Failed to load usage logs'}
+              错误: {error.message || '加载使用日志失败'}
             </p>
           </div>
         </CardContent>
@@ -180,7 +180,7 @@ export default function UsageLogs({ accountId }: Props) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Usage Logs</CardTitle>
+          <CardTitle>使用日志</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="p-4 bg-muted/30 border border-border rounded-lg text-center">
@@ -205,13 +205,13 @@ export default function UsageLogs({ accountId }: Props) {
       {/* Usage Logs Accordion */}
       <Card>
         <CardHeader>
-          <CardTitle>Daily Usage Logs</CardTitle>
+          <CardTitle>每日使用日志</CardTitle>
           <CardDescription>
             <div className='flex justify-between items-center'>
-              Your token usage organized by day, sorted by most recent.{" "}
+              您的令牌使用量按日期整理，按最新日期排序。{" "}
               <Button variant='outline' asChild className='text-sm ml-4'>
                 <Link href="/model-pricing">
-                  View Model Pricing <OpenInNewWindowIcon className='w-4 h-4' />
+                  查看模型价格 <OpenInNewWindowIcon className='w-4 h-4' />
                 </Link>
               </Button>
             </div>
@@ -220,7 +220,7 @@ export default function UsageLogs({ accountId }: Props) {
         <CardContent>
           {dailyUsage.length === 0 ? (
             <div className="text-center py-8">
-              <p className="text-muted-foreground">No usage logs found.</p>
+              <p className="text-muted-foreground">未找到使用日志。</p>
             </div>
           ) : (
             <>

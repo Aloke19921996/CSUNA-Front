@@ -1,7 +1,7 @@
 'use client';
 
 import { createMutationHook } from "@/hooks/use-query";
-import { getProjects, getThreads, Project, Thread } from "@/lib/api";
+import { getSidebarProjects, getSidebarThreads, Project, Thread } from "@/lib/api";
 import { createQueryHook } from '@/hooks/use-query';
 import { threadKeys } from "./keys";
 import { projectKeys } from "./keys";
@@ -10,7 +10,7 @@ import { deleteThread } from "../threads/utils";
 export const useProjects = createQueryHook(
   projectKeys.lists(),
   async () => {
-    const data = await getProjects();
+    const data = await getSidebarProjects();
     return data as Project[];
   },
   {
@@ -22,7 +22,7 @@ export const useProjects = createQueryHook(
 export const useThreads = createQueryHook(
   threadKeys.lists(),
   async () => {
-    const data = await getThreads();
+    const data = await getSidebarThreads();
     return data as Thread[];
   },
   {
@@ -114,10 +114,10 @@ export const processThreadsWithProjects = (
     }
 
     threadsWithProjects.push({
-      threadId: thread.thread_id,
+      threadId: thread.id || thread.thread_id, // 适配后端返回的字段名
       projectId: projectId,
       projectName: displayName,
-      url: `/projects/${projectId}/thread/${thread.thread_id}`,
+      url: `/projects/${projectId}/thread/${thread.id || thread.thread_id}`,
       updatedAt:
         thread.updated_at || project.updated_at || new Date().toISOString(),
     });

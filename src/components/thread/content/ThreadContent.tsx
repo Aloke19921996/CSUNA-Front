@@ -326,7 +326,7 @@ export const ThreadContent: React.FC<ThreadContentProps> = ({
 
     // In playback mode, we use visibleMessages instead of messages
     const displayMessages = readOnly && visibleMessages ? visibleMessages : messages;
-
+    
     // Helper function to get agent info robustly
     const getAgentInfo = useCallback(() => {
         // First check thread metadata for is_agent_builder flag
@@ -491,10 +491,18 @@ export const ThreadContent: React.FC<ThreadContentProps> = ({
         }
     }, [displayMessages, sandboxId, session?.access_token, preloadFiles]);
 
+    const shouldShowEmpty = displayMessages.length === 0 && !streamingTextContent && !streamingToolCall &&
+        !streamingText && !currentToolCall && agentStatus === 'idle';
+    
+    console.log('🔍 [ThreadContent] 最终状态:', {
+        displayMessagesLength: displayMessages.length,
+        shouldShowEmpty,
+        agentStatus
+    });
+
     return (
         <>
-            {displayMessages.length === 0 && !streamingTextContent && !streamingToolCall &&
-                !streamingText && !currentToolCall && agentStatus === 'idle' ? (
+            {shouldShowEmpty ? (
                 // Render empty state outside scrollable container
                 <div className="flex-1 min-h-[60vh] flex items-center justify-center">
                     {emptyStateComponent || (
@@ -619,6 +627,8 @@ export const ThreadContent: React.FC<ThreadContentProps> = ({
 
                                 // Use merged groups instead of original grouped messages
                                 const finalGroupedMessages = mergedGroups;
+                                
+
 
                                 
                                 // Helper function to add streaming content to groups
@@ -676,6 +686,7 @@ export const ThreadContent: React.FC<ThreadContentProps> = ({
                                 }
 
                                 return finalGroupedMessages.map((group, groupIndex) => {
+                                    
                                     if (group.type === 'user') {
                                         const message = group.messages[0];
                                         const messageContent = (() => {
@@ -712,7 +723,7 @@ export const ThreadContent: React.FC<ThreadContentProps> = ({
                                         // Remove attachment info from the message content
                                         const cleanContent = messageContent.replace(/\[Uploaded File: .*?\]/g, '').trim();
 
-                                        return (
+                                        const userJSX = (
                                             <div key={group.key} className="flex justify-end">
                                                 <div className="flex max-w-[85%] rounded-3xl rounded-br-lg bg-card border px-4 py-3 break-words overflow-hidden">
                                                     <div className="space-y-3 min-w-0 flex-1">
@@ -726,12 +737,16 @@ export const ThreadContent: React.FC<ThreadContentProps> = ({
                                                 </div>
                                             </div>
                                         );
+                                        
+                                        return userJSX;
                                     } else if (group.type === 'assistant_group') {
                                         // Get agent_id from the first assistant message in this group
                                         const firstAssistantMsg = group.messages.find(m => m.type === 'assistant');
                                         const groupAgentId = firstAssistantMsg?.agent_id;
                                         
-                                        return (
+
+                                        
+                                        const assistantJSX = (
                                             <div key={group.key} ref={groupIndex === groupedMessages.length - 1 ? latestMessageRef : null}>
                                                 <div className="flex flex-col gap-2">
                                                     <div className="flex items-center">
@@ -802,10 +817,20 @@ export const ThreadContent: React.FC<ThreadContentProps> = ({
                                                                         const parsedContent = safeJsonParse<ParsedContent>(message.content, {});
                                                                         const msgKey = message.message_id || `submsg-assistant-${msgIndex}`;
 
-                                                                        if (!parsedContent.content) return;
+                                                                        // 区分流式消息和历史消息的处理逻辑
+                                                                        let finalContent;
+                                                                        if (msgKey.includes('streaming') || msgKey.includes('playback')) {
+                                                                            // 流式消息：使用解析后的内容
+                                                                            finalContent = parsedContent.content;
+                                                                        } else {
+                                                                            // 历史消息：优先使用解析后的内容，失败则使用原始内容
+                                                                            finalContent = parsedContent.content || message.content;
+                                                                        }
+                                                                        
+                                                                        if (!finalContent) return;
 
                                                                         const renderedContent = renderMarkdownContent(
-                                                                            parsedContent.content,
+                                                                            finalContent,
                                                                             handleToolClick,
                                                                             message.message_id,
                                                                             handleOpenFileViewer,
@@ -966,6 +991,8 @@ export const ThreadContent: React.FC<ThreadContentProps> = ({
                                                 </div>
                                             </div>
                                         );
+                                        
+                                        return assistantJSX;
                                     }
                                     return null;
                                 });

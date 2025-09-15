@@ -14,9 +14,9 @@ export default function PersonalAccountSettingsPage({
   const items = [
     // { name: "Profile", href: "/settings" },
     // { name: "Teams", href: "/settings/teams" },
-    { name: 'Billing', href: '/settings/billing' },
-    { name: 'Usage Logs', href: '/settings/usage-logs' },
-    ...(isLocalMode() ? [{ name: 'Local .Env Manager', href: '/settings/env-manager' }] : []),
+    { name: '账单', href: '/settings/billing' },
+    { name: '使用日志', href: '/settings/usage-logs' },
+    ...(isLocalMode() ? [{ name: '本地环境管理器', href: '/settings/env-manager' }] : []),
   ];
   return (
     <>

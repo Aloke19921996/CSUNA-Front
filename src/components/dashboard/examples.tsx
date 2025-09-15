@@ -44,12 +44,12 @@ const allPrompts: PromptExample[] = [
     icon: <BarChart3 className="text-purple-700 dark:text-purple-400" size={16} />,
   },
   {
-    title: 'Plan travel itinerary',
+    title: '计划旅行行程',
     query: '1. Research {{destination}} on TripAdvisor for {{duration}} day trip\n2. Find top attractions, restaurants, and activities\n3. Optimize daily schedule by location and hours\n4. Include transportation, weather, and backup plans\n5. Create day-by-day itinerary with time blocks',
     icon: <Calendar className="text-rose-700 dark:text-rose-400" size={16} />,
   },
   {
-    title: 'Analyze news coverage',
+    title: '分析新闻报道',
     query: '1. Search {{news_outlet}} for {{topic}} articles from past {{time_period}}\n2. Categorize coverage and identify key themes\n3. Track expert sources and data points\n4. Create timeline of major developments\n5. Generate report with insights and coverage gaps',
     icon: <PenTool className="text-indigo-700 dark:text-indigo-400" size={16} />,
   },
@@ -74,7 +74,7 @@ const allPrompts: PromptExample[] = [
     icon: <Briefcase className="text-teal-700 dark:text-teal-400" size={16} />,
   },
   {
-    title: 'Audit calendar productivity',
+    title: '审计日程生产力',
     query: '1. Analyze {{calendar_app}} data from past {{months}} months\n2. Assess meeting frequency and focus time\n3. Identify optimization opportunities\n4. Analyze meeting effectiveness patterns\n5. Generate recommendations and implementation plan',
     icon: <Calendar className="text-violet-700 dark:text-violet-400" size={16} />,
   },
@@ -99,7 +99,7 @@ const allPrompts: PromptExample[] = [
     icon: <BarChart3 className="text-slate-700 dark:text-slate-400" size={16} />,
   },
   {
-    title: 'Plan social media content',
+    title: '计划社交媒体内容',
     query: '1. Create {{duration}} social strategy for {{brand}}\n2. Research trending topics and competitor content\n3. Develop content calendar with {{posts_per_week}} posts\n4. Create platform-specific content and scheduling\n5. Set up analytics and monthly reporting',
     icon: <Camera className="text-stone-700 dark:text-stone-400" size={16} />,
   },

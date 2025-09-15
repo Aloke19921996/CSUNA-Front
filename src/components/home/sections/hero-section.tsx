@@ -17,14 +17,7 @@ import { useInitiateAgentMutation } from '@/hooks/react-query/dashboard/use-init
 import { useThreadQuery } from '@/hooks/react-query/threads/use-threads';
 import { generateThreadName } from '@/lib/actions/threads';
 import { useAgents } from '@/hooks/react-query/agents/use-agents';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogOverlay,
-} from '@/components/ui/dialog';
+
 import { BillingErrorAlert } from '@/components/billing/usage-limit-alert';
 import { useBillingError } from '@/hooks/useBillingError';
 import { useAccounts } from '@/hooks/use-accounts';
@@ -39,10 +32,7 @@ import { getAgents } from '@/hooks/react-query/agents/utils';
 import { AgentRunLimitDialog } from '@/components/thread/agent-run-limit-dialog';
 import { Examples } from '@/components/dashboard/examples';
 
-// Custom dialog overlay with blur effect
-const BlurredDialogOverlay = () => (
-  <DialogOverlay className="bg-background/40 backdrop-blur-md" />
-);
+
 
 // Constant for localStorage key to ensure consistency
 const PENDING_PROMPT_KEY = 'pendingAgentPrompt';
@@ -97,8 +87,7 @@ export function HeroSection() {
 
   const agents = agentsResponse?.agents || [];
 
-  // Auth dialog state
-  const [authDialogOpen, setAuthDialogOpen] = useState(false);
+
 
   useEffect(() => {
     setMounted(true);
@@ -128,18 +117,7 @@ export function HeroSection() {
     };
   }, [scrollY]);
 
-  useEffect(() => {
-    if (authDialogOpen && inputValue.trim()) {
-      localStorage.setItem(PENDING_PROMPT_KEY, inputValue.trim());
-    }
-  }, [authDialogOpen, inputValue]);
 
-  useEffect(() => {
-    if (authDialogOpen && user && !isLoading) {
-      setAuthDialogOpen(false);
-      router.push('/dashboard');
-    }
-  }, [user, isLoading, authDialogOpen, router]);
 
   useEffect(() => {
     if (threadQuery.data && initiatedThreadId) {
@@ -160,10 +138,10 @@ export function HeroSection() {
   ) => {
     if ((!message.trim() && !chatInputRef.current?.getPendingFiles().length) || isSubmitting) return;
 
-    // If user is not logged in, save prompt and show auth dialog
+    // If user is not logged in, save prompt and redirect to login
     if (!user && !isLoading) {
       localStorage.setItem(PENDING_PROMPT_KEY, message.trim());
-      setAuthDialogOpen(true);
+      router.push(`/auth?returnUrl=${encodeURIComponent('/dashboard')}`);
       return;
     }
 
@@ -317,12 +295,12 @@ export function HeroSection() {
             </span>
           </Link> */}
           <div className="flex flex-col items-center justify-center gap-3 sm:gap-4 pt-8 sm:pt-12 max-w-4xl mx-auto">
-            <h1 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-medium tracking-tighter text-balance text-center px-2">
-              <span className="text-primary">Build, manage and train your </span>
-              <span className="text-secondary">AI Workforce.</span>
+            <h1 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-medium tracking-tighter text-center px-2 whitespace-nowrap">
+              <span className="text-primary">构建、管理和训练您的 </span>
+              <span className="text-secondary">AI 工作团队.</span>
             </h1>
             <p className="text-base md:text-lg text-center text-muted-foreground font-medium text-balance leading-relaxed tracking-tight max-w-2xl px-2">
-            Kortix – the simplest way to migrate from human to AI.
+            FuFanManus - 从人工到 AI 迁移的最简单方式.
             </p>
           </div>
 
@@ -332,7 +310,7 @@ export function HeroSection() {
                 <ChatInput
                   ref={chatInputRef}
                   onSubmit={handleChatInputSubmit}
-                  placeholder="Describe the agent you want to build or the task you want completed..."
+                  placeholder="描述您想要构建的AI助手或需要完成的任务..."
                   loading={isSubmitting}
                   disabled={isSubmitting}
                   value={inputValue}
@@ -358,62 +336,7 @@ export function HeroSection() {
       </div>
         <div className="mb-8 sm:mb-16 sm:mt-32 mx-auto"></div>
 
-      {/* Auth Dialog */}
-      <Dialog open={authDialogOpen} onOpenChange={setAuthDialogOpen}>
-        <BlurredDialogOverlay />
-        <DialogContent className="sm:max-w-md rounded-xl bg-background border border-border">
-          <DialogHeader>
-            <div className="flex items-center justify-between">
-              <DialogTitle className="text-xl font-medium">
-                Sign in to continue
-              </DialogTitle>
-              {/* <button 
-                onClick={() => setAuthDialogOpen(false)}
-                className="rounded-full p-1 hover:bg-muted transition-colors"
-              >
-                <X className="h-4 w-4 text-muted-foreground" />
-              </button> */}
-            </div>
-            <DialogDescription className="text-muted-foreground">
-              Sign in or create an account to talk with Suna
-            </DialogDescription>
-          </DialogHeader>
 
-
-
-          {/* 移除第三方登录，只保留邮箱登录 */}
-
-          {/* Sign in options */}
-          <div className="space-y-4 pt-4">
-            <Link
-              href={`/auth?returnUrl=${encodeURIComponent('/dashboard')}`}
-              className="flex h-12 items-center justify-center w-full text-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-md"
-              onClick={() => setAuthDialogOpen(false)}
-            >
-              Sign in with email
-            </Link>
-
-            <Link
-              href={`/auth?mode=signup&returnUrl=${encodeURIComponent('/dashboard')}`}
-              className="flex h-12 items-center justify-center w-full text-center rounded-full border border-border bg-background hover:bg-accent/20 transition-all"
-              onClick={() => setAuthDialogOpen(false)}
-            >
-              Create new account
-            </Link>
-          </div>
-
-          <div className="mt-4 text-center text-xs text-muted-foreground">
-            By continuing, you agree to our{' '}
-            <Link href="/terms" className="text-primary hover:underline">
-              Terms of Service
-            </Link>{' '}
-            and{' '}
-            <Link href="/privacy" className="text-primary hover:underline">
-              Privacy Policy
-            </Link>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       {/* Add Billing Error Alert here */}
       <BillingErrorAlert
