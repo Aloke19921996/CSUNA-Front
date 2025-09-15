@@ -13,13 +13,16 @@ export interface UnifiedMessage {
   sequence?: number;
   message_id: string | null; // Can be null for transient stream events (chunks, unsaved statuses)
   thread_id: string;
+  project_id?: string; // Add project_id field from real data
   type: 'user' | 'assistant' | 'tool' | 'system' | 'status' | 'browser_state'; // Add 'system' if used
+  role?: string; // Add role field from real data  
   is_llm_message: boolean;
   content: string; // ALWAYS a JSON string from the backend
   metadata: string; // ALWAYS a JSON string from the backend
   created_at: string; // ISO timestamp string
   updated_at: string; // ISO timestamp string
-  agent_id?: string; // ID of the agent associated with this message
+  agent_id?: string | null; // ID of the agent associated with this message
+  agent_version_id?: string | null; // Version of the agent
   agents?: {
     name: string;
     profile_image_url?: string;

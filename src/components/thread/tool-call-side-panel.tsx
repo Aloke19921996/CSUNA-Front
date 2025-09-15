@@ -222,6 +222,19 @@ export function ToolCallSidePanel({
   onFileClick,
   disableInitialAnimation,
 }: ToolCallSidePanelProps) {
+  // 渲染计数调试
+  const renderCount = React.useRef(0);
+  renderCount.current += 1;
+  
+  console.log('🎨 [ToolCallSidePanel] RENDER:', {
+    renderCount: renderCount.current,
+    isOpen,
+    toolCallsLength: toolCalls.length,
+    currentIndex,
+    agentStatus,
+    timestamp: Date.now()
+  });
+
   const [dots, setDots] = React.useState('');
   const [internalIndex, setInternalIndex] = React.useState(0);
   const [navigationMode, setNavigationMode] = React.useState<'live' | 'manual'>('live');
@@ -237,7 +250,9 @@ export function ToolCallSidePanel({
     onClose();
   }, [onClose]);
 
+  // 大幅简化逻辑，只在必要时更新
   React.useEffect(() => {
+    // 只在 toolCalls 长度变化时重新生成快照
     const newSnapshots = toolCalls.map((toolCall, index) => ({
       id: `${index}-${toolCall.assistantCall.timestamp || 'no-timestamp'}`,
       toolCall,
@@ -245,72 +260,19 @@ export function ToolCallSidePanel({
       timestamp: parseInt(toolCall.assistantCall.timestamp || toolCall.toolResult?.timestamp || '0') || index,
     }));
 
-    // 检查是否真的有变化，避免无意义的更新
-    const hasChanged = 
-      newSnapshots.length !== toolCallSnapshots.length ||
-      newSnapshots.some((snapshot, index) => {
-        const existing = toolCallSnapshots[index];
-        return !existing || 
-               existing.id !== snapshot.id ||
-               JSON.stringify(existing.toolCall) !== JSON.stringify(snapshot.toolCall);
-      });
+    setToolCallSnapshots(newSnapshots);
 
-    if (hasChanged) {
-      const hadSnapshots = toolCallSnapshots.length > 0;
-      const hasNewSnapshots = newSnapshots.length > toolCallSnapshots.length;
-      setToolCallSnapshots(newSnapshots);
-
+    // 仅在初始化时设置索引
     if (!isInitialized && newSnapshots.length > 0) {
-      const completedCount = newSnapshots.filter(s =>
-        s.toolCall.toolResult?.content &&
-        s.toolCall.toolResult.content !== 'STREAMING'
-      ).length;
-
-      if (completedCount > 0) {
-        let lastCompletedIndex = -1;
-        for (let i = newSnapshots.length - 1; i >= 0; i--) {
-          const snapshot = newSnapshots[i];
-          if (snapshot.toolCall.toolResult?.content &&
-            snapshot.toolCall.toolResult.content !== 'STREAMING') {
-            lastCompletedIndex = i;
-            break;
-          }
-        }
-        setInternalIndex(Math.max(0, lastCompletedIndex));
-      } else {
-        setInternalIndex(Math.max(0, newSnapshots.length - 1));
-      }
+      setInternalIndex(newSnapshots.length - 1);
       setIsInitialized(true);
-    } else if (hasNewSnapshots && navigationMode === 'live') {
-      const latestSnapshot = newSnapshots[newSnapshots.length - 1];
-      const isLatestStreaming = latestSnapshot?.toolCall.toolResult?.content === 'STREAMING';
-      if (isLatestStreaming) {
-        let lastCompletedIndex = -1;
-        for (let i = newSnapshots.length - 1; i >= 0; i--) {
-          const snapshot = newSnapshots[i];
-          if (snapshot.toolCall.toolResult?.content &&
-            snapshot.toolCall.toolResult.content !== 'STREAMING') {
-            lastCompletedIndex = i;
-            break;
-          }
-        }
-        if (lastCompletedIndex >= 0) {
-          setInternalIndex(lastCompletedIndex);
-        } else {
-          setInternalIndex(newSnapshots.length - 1);
-        }
-      } else {
-        setInternalIndex(newSnapshots.length - 1);
-      }
-    } else if (hasNewSnapshots && navigationMode === 'manual') {
     }
-    }
-  }, [toolCalls, navigationMode, isInitialized]);
+  }, [toolCalls.length]); // 只依赖长度
 
+  // 简化的索引同步，完全避免 toolCallSnapshots 依赖
   React.useEffect(() => {
-    // This is used to sync the internal index to the current index
-    setInternalIndex(Math.min(currentIndex, toolCallSnapshots.length - 1));
-  }, [currentIndex, toolCallSnapshots]);
+    setInternalIndex(currentIndex);
+  }, [currentIndex]);
 
   const safeInternalIndex = Math.min(internalIndex, Math.max(0, toolCallSnapshots.length - 1));
   const currentSnapshot = toolCallSnapshots[safeInternalIndex];

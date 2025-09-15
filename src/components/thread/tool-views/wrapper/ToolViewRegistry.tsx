@@ -153,7 +153,7 @@ export function useToolView(toolName: string): ToolViewComponent {
   return useMemo(() => toolViewRegistry.get(toolName), [toolName]);
 }
 
-export function ToolView({ name = 'default', ...props }: ToolViewProps) {
+export const ToolView = React.memo(function ToolView({ name = 'default', ...props }: ToolViewProps) {
   const ToolViewComponent = useToolView(name);
   return <ToolViewComponent name={name} {...props} />;
-}
+});

@@ -135,9 +135,25 @@ export function useThreadData(threadId: string, projectId: string): UseThreadDat
           if (runningRuns.length > 0) {
             const latestRunning = runningRuns[0]; // Use first running agent
             setAgentRunId(latestRunning.id);
-            setAgentStatus('running');
+            console.log('🏃 [useThreadData] Setting agentStatus to RUNNING (found agent runs)');
+            setAgentStatus((current) => {
+              if (current !== 'running') {
+                console.log('✅ [useThreadData] Changed agentStatus to RUNNING');
+                return 'running';
+              }
+              console.log('⏭️ [useThreadData] Skipped - already RUNNING');
+              return current;
+            });
           } else {
-            setAgentStatus('idle');
+            console.log('💤 [useThreadData] Setting agentStatus to IDLE (no running agents)');
+            setAgentStatus((current) => {
+              if (current !== 'idle') {
+                console.log('✅ [useThreadData] Changed agentStatus to IDLE');
+                return 'idle';
+              }
+              console.log('⏭️ [useThreadData] Skipped - already IDLE');
+              return current;
+            });
             setAgentRunId(null);
           }
         }
@@ -179,6 +195,15 @@ export function useThreadData(threadId: string, projectId: string): UseThreadDat
 
   // Force message reload when thread changes or new data arrives
   useEffect(() => {
+    console.log('📡 [useThreadData] useEffect triggered:', {
+      messagesQueryDataLength: messagesQuery.data?.length || 0,
+      messagesQueryStatus: messagesQuery.status,
+      isLoading,
+      currentMessagesLength: messages.length,
+      threadId,
+      timestamp: Date.now()
+    });
+    
     if (messagesQuery.data && messagesQuery.status === 'success' && !isLoading) {
       // (debug logs removed)
       
@@ -220,6 +245,31 @@ export function useThreadData(threadId: string, projectId: string): UseThreadDat
             return aTime - bTime;
           });
           
+          // 🎯 深度比较：只有内容真正改变时才更新引用（基于测试页面成功经验）
+          if (prev && prev.length === merged.length) {
+            const hasChanges = prev.some((prevMsg, index) => {
+              const mergedMsg = merged[index];
+              return !mergedMsg || 
+                     prevMsg.message_id !== mergedMsg.message_id ||
+                     prevMsg.content !== mergedMsg.content ||
+                     prevMsg.type !== mergedMsg.type ||
+                     prevMsg.metadata !== mergedMsg.metadata;
+            });
+            
+            if (!hasChanges) {
+              console.log('✅ [useThreadData] Messages unchanged, reusing prev reference');
+              return prev; // 🎯 返回相同引用，避免无限循环
+            }
+          }
+          
+          console.log('🔄 [useThreadData] setMessages called:', {
+            prevLength: prev?.length || 0,
+            unifiedMessagesLength: unifiedMessages.length,
+            localExtrasLength: localExtras.length,
+            mergedLength: merged.length,
+            timestamp: Date.now()
+          });
+          
           // Messages set only from server merge; no cross-thread cache
           return merged;
         });
@@ -227,7 +277,7 @@ export function useThreadData(threadId: string, projectId: string): UseThreadDat
         // (debug logs removed)
       }
     }
-  }, [messagesQuery.data, messagesQuery.status, isLoading, messages.length, threadId]);
+  }, [messagesQuery.data, messagesQuery.status, isLoading, threadId]); // [MESSAGE RELOAD LOOP] - 移除 messages.length 避免循环依赖
 
   return {
     messages,

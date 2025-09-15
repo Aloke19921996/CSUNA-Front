@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ToolCallInput } from '@/components/thread/tool-call-side-panel';
 import { UnifiedMessage, ParsedMetadata, StreamingToolCall, AgentStatus } from '../_types';
@@ -70,6 +70,10 @@ export function useToolCalls(
   setLeftSidebarOpen: (open: boolean) => void,
   agentStatus?: AgentStatus
 ): UseToolCallsReturn {
+  // 🔍 实例调试：检查是否有多个实例
+  const instanceId = React.useRef(Math.random().toString(36).substring(7));
+  console.log(`🏗️ [useToolCalls-${instanceId.current}] Hook instance created/called`);
+  
   const [toolCalls, setToolCalls] = useState<ToolCallInput[]>([]);
   const [currentToolIndex, setCurrentToolIndex] = useState<number>(0);
   const [isSidePanelOpen, setIsSidePanelOpen] = useState(false);
@@ -101,11 +105,32 @@ export function useToolCalls(
   const assistantMessageToToolIndex = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
+    console.log(`🚀 [useToolCalls-${instanceId.current}] useEffect TRIGGERED:`, {
+      messagesLength: messages.length,
+      messagesReference: messages,
+      agentStatus,
+      isMobile,
+      timestamp: Date.now()
+    });
+    
+    // 🔍 统计消息类型
+    const messageTypes = messages.reduce((acc, msg) => {
+      acc[msg.type] = (acc[msg.type] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+    console.log('📊 [useToolCalls] Message types breakdown:', messageTypes);
+    
     const historicalToolPairs: ToolCallInput[] = [];
     const messageIdToIndex = new Map<string, number>();
     const assistantMessages = messages.filter(m => m.type === 'assistant' && m.message_id);
 
-
+    // 🎯 详细分析assistant消息
+    console.log('🎯 [useToolCalls] Assistant messages analysis:', {
+      totalCount: assistantMessages.length,
+      messageIds: assistantMessages.map(msg => msg.message_id),
+      uniqueIds: [...new Set(assistantMessages.map(msg => msg.message_id))].length,
+      hasDuplicates: assistantMessages.length !== [...new Set(assistantMessages.map(msg => msg.message_id))].length
+    });
 
     assistantMessages.forEach(assistantMsg => {
       console.log('🔧 [useToolCalls] Processing assistant message:', {
@@ -221,7 +246,9 @@ export function useToolCalls(
           index: toolIndex,
           toolName,
           isSuccess,
-          toolCallInput
+          assistantMsgId: assistantMsg.message_id,
+          toolMsgId: resultMessage?.message_id,
+          pairCount: historicalToolPairs.length + 1
         });
 
         historicalToolPairs.push(toolCallInput);
@@ -241,7 +268,52 @@ export function useToolCalls(
     });
 
     assistantMessageToToolIndex.current = messageIdToIndex;
-    setToolCalls(historicalToolPairs);
+    
+    console.log('🎯 [useToolCalls] About to setToolCalls:', {
+      historicalToolPairsCount: historicalToolPairs.length,
+      toolNames: historicalToolPairs.map(tc => tc.assistantCall.name),
+      firstFew: historicalToolPairs.slice(0, 3).map(tc => tc.assistantCall.name),
+      lastFew: historicalToolPairs.slice(-3).map(tc => tc.assistantCall.name),
+      timestamp: Date.now()
+    });
+    
+    // 保留正在 STREAMING 的项，避免 N/N+1 抖动
+    setToolCalls((prev) => {
+      const willChange = prev.length !== historicalToolPairs.length;
+      console.log('🔄 [useToolCalls] setToolCalls called:', {
+        prevCount: prev.length,
+        newHistoricalCount: historicalToolPairs.length,
+        willChange,
+        timestamp: Date.now()
+      });
+      
+      // 🎯 检查是否真的需要更新
+      if (!willChange && prev.length === historicalToolPairs.length) {
+        // 进一步检查内容是否相同
+        const hasContentChange = prev.some((prevItem, index) => {
+          const newItem = historicalToolPairs[index];
+          return !newItem || 
+                 prevItem.assistantCall.name !== newItem.assistantCall.name ||
+                 prevItem.assistantCall.content !== newItem.assistantCall.content ||
+                 prevItem.toolResult?.content !== newItem.toolResult?.content;
+        });
+        
+        if (!hasContentChange) {
+          console.log('⏭️ [useToolCalls] SKIPPED - toolCalls content unchanged');
+          return prev;
+        }
+        console.log('📝 [useToolCalls] Content changed, will update');
+      }
+      
+      const streaming = prev.find(tc => tc.toolResult?.content === 'STREAMING');
+      if (streaming) {
+        // 如果历史已经包含同名最新一次且已完成，可考虑替换；简单策略：把 streaming 追加到末尾
+        console.log('✨ [useToolCalls] Found streaming, appending to historical');
+        return [...historicalToolPairs, streaming];
+      }
+      console.log('✅ [useToolCalls] Using historical tool pairs only');
+      return historicalToolPairs;
+    });
 
     if (historicalToolPairs.length > 0) {
       if (agentStatus === 'running' && !userNavigatedRef.current) {
@@ -254,7 +326,7 @@ export function useToolCalls(
         setAutoOpenedPanel(true);
       }
     }
-  }, [messages, isSidePanelOpen, autoOpenedPanel, agentStatus, isMobile]);
+  }, [messages, agentStatus, isMobile]); // 移除 isSidePanelOpen 和 autoOpenedPanel 依赖，避免循环
 
   // Reset user navigation flag when agent stops
   useEffect(() => {
@@ -319,7 +391,16 @@ export function useToolCalls(
 
   const handleStreamingToolCall = useCallback(
     (toolCall: StreamingToolCall | null) => {
-      if (!toolCall) return;
+      console.log(`🔥 [handleStreamingToolCall-${instanceId.current}] Called with:`, {
+        toolCall,
+        hasUserClosed: userClosedPanelRef.current,
+        timestamp: Date.now()
+      });
+      
+      if (!toolCall) {
+        console.log(`⏭️ [handleStreamingToolCall-${instanceId.current}] Early return - no toolCall`);
+        return;
+      }
 
       // Get the raw tool name and ensure it uses hyphens
       const rawToolName = toolCall.name || toolCall.xml_tag_name || 'Unknown Tool';
@@ -374,25 +455,44 @@ export function useToolCalls(
         },
       };
 
-      setToolCalls((prev) => {
-        // Check if we're updating an existing streaming tool or adding a new one
-        const existingStreamingIndex = prev.findIndex(
-          tc => tc.toolResult?.content === 'STREAMING'
+      console.log(`🎯 [handleStreamingToolCall-${instanceId.current}] About to setToolCalls with:`, {
+        toolName,
+        formattedContent,
+        currentToolCallsLength: toolCalls.length
+      });
+
+            setToolCalls((prev) => {
+        console.log(`🔄 [handleStreamingToolCall-${instanceId.current}] setToolCalls called:`, {
+          prevLength: prev.length,
+          toolName,
+          timestamp: Date.now()
+        });
+
+        // 🚨 修复：检查是否已存在相同名称的工具调用（不管是否为 STREAMING 状态）
+        const existingToolIndex = prev.findIndex(
+          tc => tc.assistantCall.name === toolName
         );
         
-        if (existingStreamingIndex !== -1 && prev[existingStreamingIndex].assistantCall.name === toolName) {
-          // Update existing streaming tool
+        console.log(`🔍 [handleStreamingToolCall-${instanceId.current}] Existing tool index for "${toolName}":`, existingToolIndex);
+        
+        if (existingToolIndex !== -1) {
+          // 更新现有的相同名称工具调用
+          console.log(`♻️ [handleStreamingToolCall-${instanceId.current}] Updating existing tool: ${toolName}`);
           const updated = [...prev];
-          updated[existingStreamingIndex] = {
-            ...updated[existingStreamingIndex],
+          updated[existingToolIndex] = {
+            ...updated[existingToolIndex],
             assistantCall: {
-              ...updated[existingStreamingIndex].assistantCall,
+              ...updated[existingToolIndex].assistantCall,
               content: formattedContent,
             },
+            toolResult: {
+              content: 'STREAMING'
+            }
           };
           return updated;
         } else {
-          // Add new streaming tool at the end
+          // 添加新工具调用
+          console.log(`➕ [handleStreamingToolCall-${instanceId.current}] Adding new streaming tool: ${toolName}`);
           return [...prev, newToolCall];
         }
       });

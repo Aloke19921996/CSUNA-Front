@@ -8,6 +8,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from "@/components/ui/scroll-area"
 
+let taskListRenderCount = 0;
+let taskListLastRenderTime = Date.now();
+
 const TaskItem: React.FC<{ task: Task; index: number }> = ({ task, index }) => {
   const isCompleted = task.status === "completed"
   const isCancelled = task.status === "cancelled"
@@ -89,6 +92,16 @@ export const TaskListToolView: React.FC<ToolViewProps> = ({
   isSuccess = true,
   isStreaming = false
 }) => {
+  // 添加渲染追踪
+  taskListRenderCount++;
+  const now = Date.now();
+  const timeSinceLastRender = now - taskListLastRenderTime;
+  taskListLastRenderTime = now;
+  
+  if (taskListRenderCount % 5 === 0 || timeSinceLastRender < 50) {
+    console.log(`📋 [TaskListToolView] 渲染次数: ${taskListRenderCount}, 间隔: ${timeSinceLastRender}ms`);
+  }
+
   const taskData = extractTaskListData(assistantContent, toolContent)
   const toolTitle = getToolTitle(name)
 

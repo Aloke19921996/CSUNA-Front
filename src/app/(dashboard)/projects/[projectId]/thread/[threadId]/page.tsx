@@ -122,6 +122,19 @@ export default function ThreadPage({
     handleSidePanelNavigate,
     userClosedPanelRef,
   } = useToolCalls(messages, setLeftSidebarOpen, agentStatus);
+  
+  // 🎯 专注调试：agentStatus 变化源头
+  const prevAgentStatusRef = React.useRef(agentStatus);
+  React.useEffect(() => {
+    if (prevAgentStatusRef.current !== agentStatus) {
+      console.log('🚨 [agentStatus] CHANGED:', {
+        from: prevAgentStatusRef.current,
+        to: agentStatus,
+        timestamp: Date.now()
+      });
+      prevAgentStatusRef.current = agentStatus;
+    }
+  }, [agentStatus]);
 
   const {
     showBillingAlert,
@@ -220,6 +233,7 @@ export default function ThreadPage({
   }, [setMessages, setAutoOpenedPanel]);
 
   const handleStreamStatusChange = useCallback((hookStatus: string) => {
+    console.log('🌊 [handleStreamStatusChange] Received hookStatus:', hookStatus);
     switch (hookStatus) {
       case 'idle':
       case 'completed':
@@ -227,17 +241,41 @@ export default function ThreadPage({
       case 'agent_not_running':
       case 'error':
       case 'failed':
-        setAgentStatus('idle');
+        console.log('🌊 [handleStreamStatusChange] Setting agentStatus to IDLE');
+        setAgentStatus((current) => {
+          if (current !== 'idle') {
+            console.log('✅ [handleStreamStatusChange] Changed agentStatus to IDLE');
+            return 'idle';
+          }
+          console.log('⏭️ [handleStreamStatusChange] Skipped - already IDLE');
+          return current;
+        });
         setAgentRunId(null);
         setAutoOpenedPanel(false);
 
         // No scroll needed with flex-column-reverse
         break;
       case 'connecting':
-        setAgentStatus('connecting');
+        console.log('🌊 [handleStreamStatusChange] Setting agentStatus to CONNECTING');
+        setAgentStatus((current) => {
+          if (current !== 'connecting') {
+            console.log('✅ [handleStreamStatusChange] Changed agentStatus to CONNECTING');
+            return 'connecting';
+          }
+          console.log('⏭️ [handleStreamStatusChange] Skipped - already CONNECTING');
+          return current;
+        });
         break;
       case 'streaming':
-        setAgentStatus('running');
+        console.log('🌊 [handleStreamStatusChange] Setting agentStatus to RUNNING (streaming)');
+        setAgentStatus((current) => {
+          if (current !== 'running') {
+            console.log('✅ [handleStreamStatusChange] Changed agentStatus to RUNNING');
+            return 'running';
+          }
+          console.log('⏭️ [handleStreamStatusChange] Skipped - already RUNNING');
+          return current;
+        });
         break;
     }
   }, [setAgentStatus, setAgentRunId, setAutoOpenedPanel]);
@@ -547,7 +585,14 @@ export default function ThreadPage({
   };
 
   useEffect(() => {
+    console.log('🌊 [streamingToolCall] useEffect triggered:', {
+      hasStreamingToolCall: !!streamingToolCall,
+      toolCall: streamingToolCall,
+      timestamp: Date.now()
+    });
+    
     if (streamingToolCall) {
+      console.log('🔄 [streamingToolCall] Calling handleStreamingToolCall with:', streamingToolCall);
       handleStreamingToolCall(streamingToolCall);
     }
   }, [streamingToolCall, handleStreamingToolCall]);
