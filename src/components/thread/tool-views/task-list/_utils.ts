@@ -101,8 +101,24 @@ export function extractTaskListData(
       }
   
       // Check for tool result format (from tool execution)
-      if (parsedContent.result && parsedContent.tool_name === 'create_tasks') {
+      if (parsedContent.result && (
+        parsedContent.tool_name === 'create_tasks' || 
+        parsedContent.tool_name === 'update_tasks' || 
+        parsedContent.tool_name === 'view_tasks' ||
+        parsedContent.tool_name === 'delete_tasks'
+      )) {
+        console.log('✅ [extractTaskListData] Found task tool result:', {
+          tool_name: parsedContent.tool_name,
+          hasResult: !!parsedContent.result
+        });
+        
         const resultData = parseContent(parsedContent.result);
+        console.log('🔍 [extractTaskListData] Parsed result data:', {
+          hasSections: !!resultData?.sections,
+          sectionsIsArray: Array.isArray(resultData?.sections),
+          sectionsLength: resultData?.sections?.length || 0
+        });
+        
         if (resultData?.sections && Array.isArray(resultData.sections)) {
           return { 
             sections: resultData.sections, 

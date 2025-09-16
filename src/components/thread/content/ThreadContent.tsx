@@ -325,7 +325,24 @@ export const ThreadContent: React.FC<ThreadContentProps> = ({
         : "flex-1 overflow-y-auto scrollbar-thin scrollbar-track-secondary/0 scrollbar-thumb-primary/10 scrollbar-thumb-rounded-full hover:scrollbar-thumb-primary/10 py-4 pb-0 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60";
 
     // In playback mode, we use visibleMessages instead of messages
-    const displayMessages = readOnly && visibleMessages ? visibleMessages : messages;
+    // 过滤拆分的assistant消息，只显示主消息
+    const filteredMessages = messages.filter(message => {
+        // 对于assistant消息，检查是否为拆分消息
+        if (message.type === 'assistant' && message.metadata) {
+            try {
+                const metadata = JSON.parse(message.metadata);
+                // 如果是拆分消息且不是主消息（tool_index > 0），则过滤掉
+                if (metadata.split_for_frontend === true && metadata.tool_index > 0) {
+                    return false;
+                }
+            } catch (e) {
+                // metadata解析失败时保留消息
+            }
+        }
+        return true;
+    });
+    
+    const displayMessages = readOnly && visibleMessages ? visibleMessages : filteredMessages;
     
     // Helper function to get agent info robustly
     const getAgentInfo = useCallback(() => {

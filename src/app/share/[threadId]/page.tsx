@@ -356,7 +356,7 @@ export default function ThreadPage({
           }
 
           const unifiedMessages = (messagesData || [])
-            .filter((msg) => msg.type !== 'status')
+            .filter((msg: any) => msg.type !== 'status')
             .map((msg: ApiMessageType) => {
               let finalContent: string | object = msg.content || '';
               if (msg.metadata) {

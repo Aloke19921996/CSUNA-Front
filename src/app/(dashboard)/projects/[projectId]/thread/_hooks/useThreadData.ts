@@ -96,9 +96,16 @@ export function useThreadData(threadId: string, projectId: string): UseThreadDat
 
         if (messagesQuery.data && !messagesLoadedRef.current) {
           console.log('🔍 [useThreadData] 接收到消息数据:', messagesQuery.data);
+          console.log('🔍 [useThreadData] 消息数据详细分析:', {
+            isArray: Array.isArray(messagesQuery.data),
+            length: messagesQuery.data?.length,
+            types: messagesQuery.data?.map((m: any) => m.type),
+            messageIds: messagesQuery.data?.map((m: any) => m.message_id || m.id),
+            rawData: JSON.stringify(messagesQuery.data, null, 2)
+          });
 
           const unifiedMessages = (messagesQuery.data || [])
-            .filter((msg) => msg.type !== 'status')
+            .filter((msg: any) => msg.type !== 'status')
             .map((msg: ApiMessageType) => ({
               message_id: msg.message_id || null,
               thread_id: msg.thread_id || threadId,

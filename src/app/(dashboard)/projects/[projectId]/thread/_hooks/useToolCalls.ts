@@ -135,17 +135,41 @@ export function useToolCalls(
     assistantMessages.forEach(assistantMsg => {
       console.log('🔧 [useToolCalls] Processing assistant message:', {
         messageId: assistantMsg.message_id,
-        content: assistantMsg.content
+        content: assistantMsg.content,
+        hasToolCalls: assistantMsg.content.includes('tool_calls')
       });
 
+      // 查找所有tool类型的消息进行调试
+      const allToolMessages = messages.filter(msg => msg.type === 'tool');
+      console.log('🔍 [useToolCalls] All tool messages:', allToolMessages.map(msg => ({
+        messageId: msg.message_id,
+        metadata: msg.metadata,
+        type: msg.type
+      })));
+
       const resultMessage = messages.find(toolMsg => {
-        if (toolMsg.type !== 'tool' || !toolMsg.metadata || !assistantMsg.message_id) return false;
+        if (toolMsg.type !== 'tool' || !toolMsg.metadata || !assistantMsg.message_id) {
+          console.log('🔍 [useToolCalls] Skipping message:', {
+            type: toolMsg.type,
+            hasMetadata: !!toolMsg.metadata,
+            hasAssistantId: !!assistantMsg.message_id
+          });
+          return false;
+        }
         try {
           const metadata = safeJsonParse<ParsedMetadata>(toolMsg.metadata, {});
           const matches = metadata.assistant_message_id === assistantMsg.message_id;
+          
+          console.log('🔍 [useToolCalls] Checking tool message match:', {
+            toolMsgId: toolMsg.message_id,
+            assistantMsgId: assistantMsg.message_id,
+            metadataAssistantId: metadata.assistant_message_id,
+            matches: matches
+          });
 
           return matches;
         } catch (e) {
+          console.error('🔍 [useToolCalls] Metadata parsing error:', e);
           return false;
         }
       });
@@ -258,7 +282,11 @@ export function useToolCalls(
           messageIdToIndex.set(assistantMsg.message_id, toolIndex);
         }
       } else {
-        console.log('🔧 [useToolCalls] No tool result found for assistant message:', assistantMsg.message_id);
+        console.log('❌ [useToolCalls] No tool result found for assistant message:', {
+          assistantMsgId: assistantMsg.message_id,
+          assistantContent: assistantMsg.content.substring(0, 200) + '...',
+          availableToolMessages: allToolMessages.length
+        });
       }
     });
 

@@ -80,6 +80,7 @@ function parseStringToolResult(content: string): ParsedToolResult | null {
  * Parse object-based tool result (new and legacy formats)
  */
 function parseObjectToolResult(content: any): ParsedToolResult | null {
+  console.log('🔧 [parseObjectToolResult] Processing content:', content);
   // New structured format with tool_execution
   if ('tool_execution' in content && typeof content.tool_execution === 'object') {
     const toolExecution = content.tool_execution;
@@ -112,11 +113,30 @@ function parseObjectToolResult(content: any): ParsedToolResult | null {
     // Legacy format with tool_name/xml_tag_name
     if ('tool_name' in nestedContent || 'xml_tag_name' in nestedContent) {
       const toolName = (nestedContent.tool_name || nestedContent.xml_tag_name || 'unknown').replace(/_/g, '-');
+      
+      // Handle both object and string result formats
+      let toolOutput = '';
+      let isSuccess = true;
+      
+      if (typeof nestedContent.result === 'string') {
+        // Result is a string
+        toolOutput = nestedContent.result;
+        isSuccess = nestedContent.success !== false;
+      } else if (typeof nestedContent.result === 'object' && nestedContent.result) {
+        // Result is an object
+        toolOutput = nestedContent.result.output || '';
+        isSuccess = nestedContent.result.success !== false;
+      } else {
+        // Fallback
+        toolOutput = nestedContent.result || '';
+        isSuccess = nestedContent.success !== false;
+      }
+      
       return {
         toolName,
         functionName: toolName.replace(/-/g, '_'),
-        toolOutput: nestedContent.result?.output || '',
-        isSuccess: nestedContent.result?.success !== false,
+        toolOutput,
+        isSuccess,
       };
     }
   }
@@ -129,12 +149,45 @@ function parseObjectToolResult(content: any): ParsedToolResult | null {
   // Legacy direct format
   if ('tool_name' in content || 'xml_tag_name' in content) {
     const toolName = (content.tool_name || content.xml_tag_name || 'unknown').replace(/_/g, '-');
-    return {
+    
+    console.log('🔧 [parseObjectToolResult] Parsing legacy direct format:', {
+      toolName,
+      resultType: typeof content.result,
+      result: content.result,
+      success: content.success
+    });
+    
+    // Handle both object and string result formats
+    let toolOutput = '';
+    let isSuccess = true;
+    
+    if (typeof content.result === 'string') {
+      // Result is a string (your format)
+      toolOutput = content.result;
+      // For string results, assume success unless explicitly indicated otherwise
+      isSuccess = content.success !== false;
+      console.log('🔧 [parseObjectToolResult] Using string result format');
+    } else if (typeof content.result === 'object' && content.result) {
+      // Result is an object (legacy format)
+      toolOutput = content.result.output || '';
+      isSuccess = content.result.success !== false;
+      console.log('🔧 [parseObjectToolResult] Using object result format');
+    } else {
+      // Fallback: use result directly
+      toolOutput = content.result || '';
+      isSuccess = content.success !== false;
+      console.log('🔧 [parseObjectToolResult] Using fallback format');
+    }
+    
+    const result = {
       toolName,
       functionName: toolName.replace(/-/g, '_'),
-      toolOutput: content.result?.output || '',
-      isSuccess: content.result?.success !== false,
+      toolOutput,
+      isSuccess,
     };
+    
+    console.log('🔧 [parseObjectToolResult] Final result:', result);
+    return result;
   }
 
   return null;

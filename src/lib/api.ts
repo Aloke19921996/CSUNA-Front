@@ -744,6 +744,12 @@ export const addUserMessage = async (
 
 export const getMessages = async (threadId: string): Promise<Message[]> => {
   try {
+    console.log('🚀 [getMessages] API调用开始:', {
+      threadId,
+      API_URL,
+      timestamp: new Date().toISOString()
+    });
+    
     const supabase = createClient();
     const {
       data: { session },
@@ -759,7 +765,10 @@ export const getMessages = async (threadId: string): Promise<Message[]> => {
       );
     }
 
-    const response = await fetch(`${API_URL}/threads/${threadId}/messages`, {
+    const apiUrl = `${API_URL}/threads/${threadId}/messages`;
+    console.log('🌐 [getMessages] 调用API URL:', apiUrl);
+
+    const response = await fetch(apiUrl, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -775,20 +784,40 @@ export const getMessages = async (threadId: string): Promise<Message[]> => {
     }
 
     const data = await response.json();
+    console.log('📡 [getMessages] API响应数据:', {
+      status: response.status,
+      statusText: response.statusText,
+      responseType: typeof data,
+      isArray: Array.isArray(data),
+      dataKeys: data ? Object.keys(data) : null,
+      data: JSON.stringify(data, null, 2)
+    });
     
     let messages: any[] = [];
     
     // 提取消息数组
     if (Array.isArray(data)) {
       messages = data;
+      console.log('📨 [getMessages] 使用直接数组格式');
     } else if (data && Array.isArray(data.messages)) {
       messages = data.messages;
+      console.log('📨 [getMessages] 使用data.messages格式');
     } else if (data && Array.isArray(data.data)) {
       messages = data.data;
+      console.log('📨 [getMessages] 使用data.data格式');
     } else {
       console.warn('Messages API returned unexpected format:', data);
       return [];
     }
+    
+    console.log('📊 [getMessages] 提取的消息统计:', {
+      totalCount: messages.length,
+      messageTypes: messages.reduce((acc: any, msg: any) => {
+        acc[msg.type] = (acc[msg.type] || 0) + 1;
+        return acc;
+      }, {}),
+      toolMessages: messages.filter((msg: any) => msg.type === 'tool').length
+    });
     
     // 映射后端数据格式到前端期望的格式
     const mappedMessages = messages.map((msg: any) => ({

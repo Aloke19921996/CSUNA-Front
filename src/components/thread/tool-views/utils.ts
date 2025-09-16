@@ -1286,6 +1286,18 @@ export function getToolComponent(toolName: string): string {
     case 'deploy':
       return 'DeployToolView';
 
+    // Task management tools
+    case 'create-tasks':
+    case 'update-tasks':
+    case 'delete-tasks':
+    case 'get-tasks':
+      return 'GenericToolView'; // 使用通用视图，现在已修复解析问题
+
+    // Test tools
+    case 'test-calculator':
+    case 'test-echo':
+      return 'GenericToolView'; // 使用通用视图
+
     // Default
     default:
       return 'GenericToolView';

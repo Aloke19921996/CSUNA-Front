@@ -110,19 +110,16 @@ export default function ThreadPage({
     agentRunsQuery,
   } = useThreadData(threadId, projectId);
 
-  // 添加调试信息
+  // 简化调试信息
   React.useEffect(() => {
-    console.log('🔍 [ThreadPage] 当前messages状态:', messages);
-    console.log('🔍 [ThreadPage] messages长度:', messages?.length);
-    console.log('🔍 [ThreadPage] messages详细内容:', JSON.stringify(messages, null, 2));
-    console.log('🔍 [ThreadPage] 页面参数:', { projectId, threadId });
-    console.log('🔍 [ThreadPage] messagesQuery状态:', {
-      data: messagesQuery?.data,
-      status: messagesQuery?.status,
-      isLoading: messagesQuery?.isLoading,
-      error: messagesQuery?.error
+    console.log('🔍 [ThreadPage] messages状态:', {
+      length: messages?.length,
+      types: messages?.reduce((acc, msg) => {
+        acc[msg.type] = (acc[msg.type] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>)
     });
-  }, [messages, messagesQuery, projectId, threadId]);
+  }, [messages]);
 
   const {
     toolCalls,
@@ -141,6 +138,16 @@ export default function ThreadPage({
     handleSidePanelNavigate,
     userClosedPanelRef,
   } = useToolCalls(messages, setLeftSidebarOpen, agentStatus);
+  
+  // 调试toolCalls状态
+  React.useEffect(() => {
+    console.log('🔧 [ThreadPage] toolCalls状态:', {
+      length: toolCalls.length,
+      toolCalls: toolCalls,
+      currentIndex: currentToolIndex,
+      isSidePanelOpen: isSidePanelOpen
+    });
+  }, [toolCalls, currentToolIndex, isSidePanelOpen]);
   
   // 🎯 专注调试：agentStatus 变化源头
   const prevAgentStatusRef = React.useRef(agentStatus);
