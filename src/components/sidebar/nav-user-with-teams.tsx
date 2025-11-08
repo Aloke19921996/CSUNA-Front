@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import {
   BadgeCheck,
   Bell,
@@ -23,6 +22,8 @@ import {
 } from 'lucide-react';
 import { useAccounts } from '@/hooks/use-accounts';
 import NewTeamForm from '@/components/basejump/new-team-form';
+import { toast } from 'sonner';
+import { useAuth } from '@/components/AuthProvider';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -49,7 +50,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { createClient } from '@/lib/supabase/client';
 import { useTheme } from 'next-themes';
 import { isLocalMode } from '@/lib/config';
 import { useFeatureFlag } from '@/lib/feature-flags';
@@ -68,6 +68,7 @@ export function NavUserWithTeams({
   const { data: accounts } = useAccounts();
   const [showNewTeamDialog, setShowNewTeamDialog] = React.useState(false);
   const { theme, setTheme } = useTheme();
+  const { signOut } = useAuth();
   const { enabled: customAgentsEnabled, loading: flagLoading } = useFeatureFlag("custom_agents");
 
   // Prepare personal account and team accounts
@@ -146,9 +147,66 @@ export function NavUserWithTeams({
   };
 
   const handleLogout = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push('/auth');
+    console.log('🚀 Starting logout process...');
+    try {
+      // Step 1: 获取存储的token
+      const accessToken = localStorage.getItem('access_token');
+      const refreshToken = localStorage.getItem('refresh_token');
+      
+      // Step 2: 调用后端logout API
+      if (accessToken) {
+        try {
+          await fetch('/api/auth/logout', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              refresh_token: refreshToken
+            })
+          });
+        } catch (error) {
+          console.error('Backend logout failed:', error);
+          // 即使后端失败，也要继续清除前端token
+        }
+      }
+      
+      // Step 3: 使用AuthProvider的signOut方法（这会调用AuthClient.signOut并清除auth_session）
+      console.log('🔑 Calling AuthProvider signOut...');
+      await signOut();
+      
+      // Step 4: 清除所有其他本地存储
+      console.log('🧹 Clearing local storage...');
+      localStorage.removeItem('access_token');
+      localStorage.removeItem('refresh_token');
+      localStorage.removeItem('auth_session'); // 确保清除AuthClient的session
+      sessionStorage.clear();
+      
+      // Step 5: 显示成功消息，让系统自动处理跳转
+      console.log('✅ Logout completed, system will handle redirect...');
+      toast.success('已成功退出登录');
+      
+      // 不需要手动跳转，layout-content.tsx会检测到user状态变化并自动跳转
+      // 系统会在下一次渲染时自动跳转到认证页面
+      
+    } catch (error) {
+      console.error('Logout error:', error);
+      // 即使出错也要清除本地数据并跳转
+      try {
+        await signOut();
+      } catch (signOutError) {
+        console.error('SignOut also failed:', signOutError);
+      }
+      
+      localStorage.removeItem('access_token');
+      localStorage.removeItem('refresh_token');
+      localStorage.removeItem('auth_session'); // AuthClient使用的session key
+      sessionStorage.clear();
+      toast.error('退出登录时出现问题，但已清除本地数据');
+      
+      // 不需要手动跳转，系统会自动检测到认证状态变化并跳转
+    }
   };
 
   const getInitials = (name: string) => {
@@ -286,34 +344,36 @@ export function NavUserWithTeams({
 
               {/* User Settings Section */}
               <DropdownMenuGroup>
-                <DropdownMenuItem asChild>
-                  <Link href="/settings/billing">
-                    <CreditCard className="h-4 w-4" />
-                    账单
-                  </Link>
+                <DropdownMenuItem 
+                  onClick={() => toast.info('功能开发中，敬请期待')}
+                >
+                  <CreditCard className="h-4 w-4" />
+                  账单
                 </DropdownMenuItem>
                 {!flagLoading && customAgentsEnabled && (
-                  <DropdownMenuItem asChild>
-                    <Link href="/settings/credentials">
-                      <Plug className="h-4 w-4" />
-                      集成
-                    </Link>
+                  <DropdownMenuItem 
+                    onClick={() => toast.info('功能开发中，敬请期待')}
+                  >
+                    <Plug className="h-4 w-4" />
+                    集成
                   </DropdownMenuItem>
                 )}
                 {!flagLoading && customAgentsEnabled && (
-                  <DropdownMenuItem asChild>
-                    <Link href="/settings/api-keys">
-                      <Key className="h-4 w-4" />
-                      API密钥 (管理员)
-                    </Link>
+                  <DropdownMenuItem 
+                    onClick={() => toast.info('功能开发中，敬请期待')}
+                  >
+                    <Key className="h-4 w-4" />
+                    API密钥 (管理员)
                   </DropdownMenuItem>
                 )}
-                {isLocalMode() && <DropdownMenuItem asChild>
-                  <Link href="/settings/env-manager">
+                {isLocalMode() && (
+                  <DropdownMenuItem 
+                    onClick={() => toast.info('功能开发中，敬请期待')}
+                  >
                     <KeyRound className="h-4 w-4" />
                     本地环境管理器
-                  </Link>
-                </DropdownMenuItem>}
+                  </DropdownMenuItem>
+                )}
                 {/* <DropdownMenuItem asChild>
                   <Link href="/settings">
                     <Settings className="mr-2 h-4 w-4" />
@@ -333,7 +393,7 @@ export function NavUserWithTeams({
               <DropdownMenuSeparator />
               <DropdownMenuItem className='text-destructive focus:text-destructive focus:bg-destructive/10' onClick={handleLogout}>
                 <LogOut className="h-4 w-4 text-destructive" />
-                Log out
+                退出登录
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

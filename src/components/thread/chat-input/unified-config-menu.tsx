@@ -247,7 +247,7 @@ const LoggedInMenu: React.FC<UnifiedConfigMenuProps> = ({
                                     {renderAgentIcon(displayAgent)}
                                 </div>
                                 <span className="truncate text-sm">
-                                    {displayAgent?.name || 'Suna'}
+                                    {displayAgent?.name || 'FuFanManus'}
                                 </span>
                                 <ChevronDown size={12} className="opacity-60" />
                             </div>
@@ -460,6 +460,7 @@ const LoggedInMenu: React.FC<UnifiedConfigMenuProps> = ({
                     <DropdownMenuSeparator />
 
                     {/* Playbooks submenu (current agent) */}
+                    {/* TEMPORARILY DISABLED
                     {onAgentSelect && (
                         <div className="px-1.5">
                             <DropdownMenuSub>
@@ -488,46 +489,44 @@ const LoggedInMenu: React.FC<UnifiedConfigMenuProps> = ({
                             </DropdownMenuSub>
                         </div>
                     )}
+                    */}
 
-                    {/* Quick Integrations */}
-                    {(
-                        <div className="px-1.5 pb-1.5">
-                            <TooltipProvider>
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <DropdownMenuItem
-                                            className="text-sm px-3 py-2 mx-0 my-0.5 flex items-center justify-between cursor-pointer rounded-lg"
-                                            onClick={() => setIntegrationsOpen(true)}
-                                        >
-                                            <span className="font-medium">Integrations</span>
-                                            <div className="flex items-center gap-1.5">
-                                                {googleDriveIcon?.icon_url && slackIcon?.icon_url && notionIcon?.icon_url ? (
-                                                    <>
-                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                        <img src={googleDriveIcon.icon_url} className="w-4 h-4" alt="Google Drive" />
-                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                        <img src={slackIcon.icon_url} className="w-3.5 h-3.5" alt="Slack" />
-                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                        <img src={notionIcon.icon_url} className="w-3.5 h-3.5" alt="Notion" />
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <Skeleton className="w-4 h-4 rounded" />
-                                                        <Skeleton className="w-3.5 h-3.5 rounded" />
-                                                        <Skeleton className="w-3.5 h-3.5 rounded" />
-                                                    </>
-                                                )}
-                                                <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
-                                            </div>
-                                        </DropdownMenuItem>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="left" className="text-xs max-w-xs">
-                                        <p>Open integrations</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </TooltipProvider>
-                        </div>
-                    )}
+                    {/* Quick Integrations - TEMPORARILY DISABLED */}
+                    {/* 
+                    <div className="px-1.5 pb-1.5">
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <DropdownMenuItem
+                                        className="text-sm px-3 py-2 mx-0 my-0.5 flex items-center justify-between cursor-pointer rounded-lg"
+                                        onClick={() => setIntegrationsOpen(true)}
+                                    >
+                                        <span className="font-medium">Integrations</span>
+                                        <div className="flex items-center gap-1.5">
+                                            {googleDriveIcon?.icon_url && slackIcon?.icon_url && notionIcon?.icon_url ? (
+                                                <>
+                                                    <img src={googleDriveIcon.icon_url} className="w-4 h-4" alt="Google Drive" />
+                                                    <img src={slackIcon.icon_url} className="w-3.5 h-3.5" alt="Slack" />
+                                                    <img src={notionIcon.icon_url} className="w-3.5 h-3.5" alt="Notion" />
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Skeleton className="w-4 h-4 rounded" />
+                                                    <Skeleton className="w-3.5 h-3.5 rounded" />
+                                                    <Skeleton className="w-3.5 h-3.5 rounded" />
+                                                </>
+                                            )}
+                                            <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+                                        </div>
+                                    </DropdownMenuItem>
+                                </TooltipTrigger>
+                                <TooltipContent side="left" className="text-xs max-w-xs">
+                                    <p>Open integrations</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                    </div>
+                    */}
                 </DropdownMenuContent>
             </DropdownMenu>
 
@@ -584,7 +583,7 @@ const GuestMenu: React.FC<UnifiedConfigMenuProps> = () => {
                                 <div className="flex-shrink-0">
                                     <KortixLogo size={16} />
                                 </div>
-                                <span className="truncate text-sm">Suna</span>
+                                <span className="truncate text-sm">FuFanManus</span>
                                 <ChevronDown size={12} className="opacity-60" />
                             </div>
                         </Button>

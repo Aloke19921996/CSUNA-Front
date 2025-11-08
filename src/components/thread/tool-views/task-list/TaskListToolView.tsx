@@ -112,6 +112,8 @@ export const TaskListToolView: React.FC<ToolViewProps> = ({
     isSuccess,
     assistantContentType: typeof assistantContent,
     toolContentType: typeof toolContent,
+    assistantContentPreview: typeof assistantContent === 'string' ? assistantContent.substring(0, 100) : assistantContent,
+    toolContentPreview: typeof toolContent === 'string' ? toolContent.substring(0, 100) : toolContent,
     taskData: taskData ? {
       sectionsCount: taskData.sections?.length || 0,
       totalTasks: taskData.total_tasks,
@@ -134,8 +136,22 @@ export const TaskListToolView: React.FC<ToolViewProps> = ({
     totalTasks,
     completedTasks,
     hasData,
-    renderCondition: isStreaming ? 'streaming' : hasData ? 'hasData' : 'noData'
+    renderCondition: isStreaming ? 'streaming' : hasData ? 'hasData' : 'noData',
+    willShowLoading: isStreaming && !hasData,
+    willShowData: !isStreaming && hasData,
+    willShowEmpty: !isStreaming && !hasData
   });
+  
+  // 🚨 特别关注：在继续对话时的状态
+  if (name?.includes('create') || name?.includes('task')) {
+    console.log('🎯 [TaskListToolView] Task creation tool detected:', {
+      isStreaming,
+      hasData,
+      willShowLoadingState: isStreaming && !hasData,
+      toolContent: toolContent ? 'present' : 'absent',
+      assistantContent: assistantContent ? 'present' : 'absent'
+    });
+  }
 
   return (
     <Card className="gap-0 flex border shadow-none border-t border-b-0 border-x-0 p-0 rounded-none flex-col h-full overflow-hidden bg-card">

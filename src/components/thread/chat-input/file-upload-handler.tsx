@@ -25,7 +25,7 @@ const handleLocalFiles = (
 ) => {
   const filteredFiles = files.filter((file) => {
     if (file.size > 50 * 1024 * 1024) {
-      toast.error(`File size exceeds 50MB limit: ${file.name}`);
+      toast.error(`文件大小超过50MB限制: ${file.name}`);
       return false;
     }
     return true;
@@ -49,7 +49,7 @@ const handleLocalFiles = (
   setUploadedFiles((prev) => [...prev, ...newUploadedFiles]);
   filteredFiles.forEach((file) => {
     const normalizedName = normalizeFilenameToNFC(file.name);
-    toast.success(`File attached: ${normalizedName}`);
+    toast.success(`文件已附加: ${normalizedName}`);
   });
 };
 
@@ -68,7 +68,7 @@ const uploadFiles = async (
 
     for (const file of files) {
       if (file.size > 50 * 1024 * 1024) {
-        toast.error(`File size exceeds 50MB limit: ${file.name}`);
+        toast.error(`文件大小超过50MB限制: ${file.name}`);
         continue;
       }
 
@@ -106,7 +106,7 @@ const uploadFiles = async (
       });
 
       if (!response.ok) {
-        throw new Error(`Upload failed: ${response.statusText}`);
+        throw new Error(`上传失败: ${response.statusText}`);
       }
 
       // If file was already in chat and we have queryClient, invalidate its cache
@@ -131,7 +131,7 @@ const uploadFiles = async (
         type: file.type || 'application/octet-stream',
       });
 
-      toast.success(`File uploaded: ${normalizedName}`);
+      toast.success(`文件已上传: ${normalizedName}`);
     }
 
     setUploadedFiles((prev) => [...prev, ...newUploadedFiles]);
@@ -142,7 +142,7 @@ const uploadFiles = async (
         ? error
         : error instanceof Error
           ? error.message
-          : 'Failed to upload file',
+          : '文件上传失败',
     );
   } finally {
     setIsUploading(false);
@@ -262,12 +262,12 @@ export const FileUploadHandler = forwardRef<
                   ) : (
                     <Paperclip className="h-4 w-4" />
                   )}
-                  <span className="text-sm">Attach</span>
+                  <span className="text-sm">附加</span>
                 </Button>
               </span>
             </TooltipTrigger>
             <TooltipContent side="top">
-              <p>{isLoggedIn ? 'Attach files' : 'Please login to attach files'}</p>
+              <p>{isLoggedIn ? '附加文件' : '请登录以附加文件'}</p>
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>

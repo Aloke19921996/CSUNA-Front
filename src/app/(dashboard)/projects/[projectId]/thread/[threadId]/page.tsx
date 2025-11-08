@@ -416,8 +416,11 @@ export default function ThreadPage({
         }
 
         const agentResult = results[1].value;
+        console.log('✅ [handleSubmitMessage] Agent started successfully:', agentResult.agent_run_id);
         setUserInitiatedRun(true);
         setAgentRunId(agentResult.agent_run_id);
+        // 立即设置为 running 状态，因为用户刚刚发起了新的对话
+        setAgentStatus('running');
 
       } catch (err) {
         console.error('Error sending message or starting agent:', err);
@@ -431,7 +434,7 @@ export default function ThreadPage({
         setIsSending(false);
       }
     },
-    [threadId, project?.account_id, addUserMessageMutation, startAgentMutation, setMessages, setBillingData, setShowBillingAlert, setAgentRunId],
+    [threadId, project?.account_id, selectedAgentId, addUserMessageMutation, startAgentMutation, setMessages, setBillingData, setShowBillingAlert, setAgentRunId, setAgentStatus],
   );
 
   const handleStopAgent = useCallback(async () => {
@@ -532,15 +535,17 @@ export default function ThreadPage({
 
   useEffect(() => {
     // Start streaming if user initiated a run (don't wait for initialLoadCompleted for first-time users)
-    if (agentRunId && agentRunId !== currentHookRunId && userInitiatedRun) {
+    if (agentRunId && agentRunId !== currentHookRunId && userInitiatedRun && agentStatus === 'running') {
+      console.log('🚀 [ThreadPage] Starting stream for user-initiated run:', agentRunId);
       startStreaming(agentRunId);
       setUserInitiatedRun(false); // Reset flag after starting
     }
     // Also start streaming if this is from page load with recent active runs
-    else if (agentRunId && agentRunId !== currentHookRunId && initialLoadCompleted && !userInitiatedRun) {
+    else if (agentRunId && agentRunId !== currentHookRunId && initialLoadCompleted && !userInitiatedRun && agentStatus === 'running') {
+      console.log('🚀 [ThreadPage] Starting stream for active run:', agentRunId);
       startStreaming(agentRunId);
     }
-  }, [agentRunId, startStreaming, currentHookRunId, initialLoadCompleted, userInitiatedRun]);
+  }, [agentRunId, startStreaming, currentHookRunId, initialLoadCompleted, userInitiatedRun, agentStatus]);
 
   // No auto-scroll needed with flex-column-reverse
 
@@ -550,6 +555,10 @@ export default function ThreadPage({
     if ((streamHookStatus === 'completed' || streamHookStatus === 'stopped' ||
       streamHookStatus === 'agent_not_running' || streamHookStatus === 'error') &&
       (agentStatus === 'running' || agentStatus === 'connecting')) {
+      
+      console.log('🏁 [ThreadPage] Stream ended, cleaning up state');
+      
+      // 立即清理状态，但不强制刷新数据（让消息保持在本地状态）
       setAgentStatus('idle');
       setAgentRunId(null);
     }

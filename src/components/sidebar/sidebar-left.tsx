@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/collapsible';
 import { NewAgentDialog } from '@/components/agents/new-agent-dialog';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 import {
   Tooltip,
@@ -189,7 +190,7 @@ export function SidebarLeft({
             >
               <Plus className="h-4 w-4 mr-1" />
               <span className="flex items-center justify-between w-full">
-                New Task
+                新建任务
               </span>
             </SidebarMenuButton>
           </Link>
@@ -210,39 +211,43 @@ export function SidebarLeft({
                       }}
                     >
                       <Bot className="h-4 w-4 mr-1" />
-                      <span>Agents</span>
+                      <span>代理</span>
                       <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                     </SidebarMenuButton>
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <SidebarMenuSub>
                       <SidebarMenuSubItem>
-                        <SidebarMenuSubButton className={cn('pl-3 touch-manipulation', {
-                          'bg-accent text-accent-foreground font-medium': pathname === '/agents' && searchParams.get('tab') === 'marketplace',
-                        })} asChild>
-                          <Link href="/agents?tab=marketplace" onClick={() => isMobile && setOpenMobile(false)}>
-                            <span>Explore</span>
-                          </Link>
+                        <SidebarMenuSubButton 
+                          className="cursor-pointer pl-3 touch-manipulation"
+                          onClick={() => {
+                            toast.info('功能开发中，敬请期待');
+                            if (isMobile) setOpenMobile(false);
+                          }}
+                        >
+                          <span>探索</span>
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>
                       <SidebarMenuSubItem>
-                        <SidebarMenuSubButton className={cn('pl-3 touch-manipulation', {
-                          'bg-accent text-accent-foreground font-medium': pathname === '/agents' && (searchParams.get('tab') === 'my-agents' || searchParams.get('tab') === null),
-                        })} asChild>
-                          <Link href="/agents?tab=my-agents" onClick={() => isMobile && setOpenMobile(false)}>
-                            <span>My Agents</span>
-                          </Link>
+                        <SidebarMenuSubButton 
+                          className="cursor-pointer pl-3 touch-manipulation"
+                          onClick={() => {
+                            toast.info('功能开发中，敬请期待');
+                            if (isMobile) setOpenMobile(false);
+                          }}
+                        >
+                          <span>我的代理</span>
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>
                       <SidebarMenuSubItem>
                         <SidebarMenuSubButton 
                           onClick={() => {
-                            setShowNewAgentDialog(true);
+                            toast.info('功能开发中，敬请期待');
                             if (isMobile) setOpenMobile(false);
                           }}
                           className="cursor-pointer pl-3 touch-manipulation"
                         >
-                          <span>New Agent</span>
+                          <span>新建代理</span>
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>
                     </SidebarMenuSub>

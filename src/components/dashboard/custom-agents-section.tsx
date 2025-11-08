@@ -169,13 +169,7 @@ export function CustomAgentsSection({ onAgentSelect }: CustomAgentsSectionProps)
 
   // No agents found
   if (!templates || templates.length === 0) {
-    return (
-      <div className="w-full max-w-6xl mx-auto px-4">
-        <div className="text-center py-8">
-          <p className="text-muted-foreground">No custom agents available yet</p>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   return (

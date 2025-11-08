@@ -70,7 +70,7 @@ const CONTENT_LAYOUT_ID = 'tool-panel-content';
 
 // Helper function to generate the computer title
 const getComputerTitle = (agentName?: string): string => {
-  return agentName ? `${agentName}'s Computer` : "Suna's Computer";
+  return agentName ? `${agentName}'s Computer` : "FuFanManus's Computer";
 };
 
 // Reusable header component for the tool panel
@@ -290,11 +290,20 @@ export function ToolCallSidePanel({
   let displayTotalCalls = totalCalls;
 
   const isCurrentToolStreaming = currentToolCall?.toolResult?.content === 'STREAMING';
-  if (isCurrentToolStreaming && totalCompletedCalls > 0) {
-    const lastCompletedSnapshot = completedToolCalls[completedToolCalls.length - 1];
-    displayToolCall = lastCompletedSnapshot.toolCall;
-    displayIndex = totalCompletedCalls - 1;
-    displayTotalCalls = totalCompletedCalls;
+  
+  console.log('🔍 [ToolCallSidePanel] Display logic:', {
+    isCurrentToolStreaming,
+    totalCompletedCalls,
+    currentToolName: currentToolCall?.assistantCall?.name,
+    safeInternalIndex,
+    totalCalls
+  });
+  
+  // 🚨 修复：如果当前工具正在streaming，应该显示streaming状态而不是切换到已完成项
+  if (isCurrentToolStreaming) {
+    // 保持显示当前streaming的工具，这样TaskView可以正确显示loading状态
+    console.log('✅ [ToolCallSidePanel] Keeping streaming tool for display:', currentToolCall?.assistantCall?.name);
+    // displayToolCall 保持为 currentToolCall（默认值）
   } else if (!isCurrentToolStreaming) {
     const completedIndex = completedToolCalls.findIndex(snapshot => snapshot.id === currentSnapshot?.id);
     if (completedIndex >= 0) {

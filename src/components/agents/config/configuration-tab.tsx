@@ -153,8 +153,8 @@ export function ConfigurationTab({
                       </div>
                     </div>
                     <div className="text-left flex-1 min-w-0">
-                      <h4 className="text-sm font-semibold text-foreground mb-1 group-hover:text-primary transition-colors duration-300">System Prompt</h4>
-                      <p className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors duration-300">Define agent behavior and goals</p>
+                      <h4 className="text-sm font-semibold text-foreground mb-1 group-hover:text-primary transition-colors duration-300">系统提示</h4>
+                      <p className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors duration-300">定义代理行为和目标</p>
                     </div>
                     <ChevronDown className={`h-4 w-4 flex-shrink-0 transition-transform duration-300 ease-out ${openAccordion === 'system' ? 'rotate-180' : ''}`} />
                   </div>
@@ -194,8 +194,8 @@ export function ConfigurationTab({
                       </div>
                     </div>
                     <div className="text-left flex-1 min-w-0">
-                      <h4 className="text-sm font-semibold text-foreground mb-1 group-hover:text-primary transition-colors duration-300">Model</h4>
-                      <p className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors duration-300">Choose the default AI model for this agent</p>
+                      <h4 className="text-sm font-semibold text-foreground mb-1 group-hover:text-primary transition-colors duration-300">模型</h4>
+                      <p className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors duration-300">为代理选择默认AI模型</p>
                     </div>
                     <ChevronDown className={`h-4 w-4 flex-shrink-0 transition-transform duration-300 ease-out ${openAccordion === 'model' ? 'rotate-180' : ''}`} />
                   </div>
@@ -239,8 +239,8 @@ export function ConfigurationTab({
                       </div>
                     </div>
                     <div className="text-left flex-1 min-w-0">
-                      <h4 className="text-sm font-semibold text-foreground mb-1 group-hover:text-primary transition-colors duration-300">Default Tools</h4>
-                      <p className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors duration-300">Configure default agentpress tools</p>
+                      <h4 className="text-sm font-semibold text-foreground mb-1 group-hover:text-primary transition-colors duration-300">默认工具</h4>
+                      <p className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors duration-300">配置默认代理工具</p>
                     </div>
                     <ChevronDown className={`h-4 w-4 flex-shrink-0 transition-transform duration-300 ease-out ${openAccordion === 'tools' ? 'rotate-180' : ''}`} />
                   </div>
@@ -269,7 +269,10 @@ export function ConfigurationTab({
             <div className="group overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:border-primary/10">
               <button
                 className="w-full p-4 text-left group-hover:bg-muted/30 transition-all duration-300"
-                onClick={() => setOpenAccordion(openAccordion === 'integrations' ? '' : 'integrations')}
+                onClick={() => {
+                  toast.info('功能开发中，敬请期待');
+                  // setOpenAccordion(openAccordion === 'integrations' ? '' : 'integrations')
+                }}
                 disabled={isLoading}
               >
                 <div className="flex items-center gap-4 w-full">
@@ -279,8 +282,8 @@ export function ConfigurationTab({
                     </div>
                   </div>
                   <div className="text-left flex-1 min-w-0">
-                    <h4 className="text-sm font-semibold text-foreground mb-1 group-hover:text-primary transition-colors duration-300">Integrations</h4>
-                    <p className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors duration-300">Connect external services via MCPs</p>
+                    <h4 className="text-sm font-semibold text-foreground mb-1 group-hover:text-primary transition-colors duration-300">集成</h4>
+                    <p className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors duration-300">通过MCP连接外部服务</p>
                   </div>
                   <ChevronDown className={`h-4 w-4 flex-shrink-0 transition-transform duration-300 ease-out ${openAccordion === 'integrations' ? 'rotate-180' : ''}`} />
                 </div>
@@ -316,7 +319,10 @@ export function ConfigurationTab({
             <div className="group overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:border-primary/10">
               <button
                 className="w-full p-4 text-left group-hover:bg-muted/30 transition-all duration-300"
-                onClick={() => setOpenAccordion(openAccordion === 'knowledge' ? '' : 'knowledge')}
+                onClick={() => {
+                  toast.info('功能开发中，敬请期待');
+                  // setOpenAccordion(openAccordion === 'knowledge' ? '' : 'knowledge')
+                }}
                 disabled={isLoading}
               >
                 <div className="flex items-center gap-4 w-full">
@@ -326,8 +332,8 @@ export function ConfigurationTab({
                     </div>
                   </div>
                   <div className="text-left flex-1 min-w-0">
-                    <h4 className="text-sm font-semibold text-foreground mb-1 group-hover:text-primary transition-colors duration-300">Knowledge Base</h4>
-                    <p className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors duration-300">Upload and manage knowledge for the agent</p>
+                    <h4 className="text-sm font-semibold text-foreground mb-1 group-hover:text-primary transition-colors duration-300">知识库</h4>
+                    <p className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors duration-300">为代理上传和管理知识</p>
                   </div>
                   <ChevronDown className={`h-4 w-4 flex-shrink-0 transition-transform duration-300 ease-out ${openAccordion === 'knowledge' ? 'rotate-180' : ''}`} />
                 </div>
@@ -352,7 +358,10 @@ export function ConfigurationTab({
             <div className="group overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:border-primary/10">
               <button
                 className="w-full p-4 text-left group-hover:bg-muted/30 transition-all duration-300"
-                onClick={() => setOpenAccordion(openAccordion === 'playbooks' ? '' : 'playbooks')}
+                onClick={() => {
+                  toast.info('功能开发中，敬请期待');
+                  // setOpenAccordion(openAccordion === 'playbooks' ? '' : 'playbooks')
+                }}
                 disabled={isLoading}
               >
                 <div className="flex items-center gap-4 w-full">
@@ -362,8 +371,8 @@ export function ConfigurationTab({
                     </div>
                   </div>
                   <div className="text-left flex-1 min-w-0">
-                    <h4 className="text-sm font-semibold text-foreground mb-1 group-hover:text-primary transition-colors duration-300">Playbooks</h4>
-                    <p className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors duration-300">Simple variable-driven runs</p>
+                    <h4 className="text-sm font-semibold text-foreground mb-1 group-hover:text-primary transition-colors duration-300">脚本</h4>
+                    <p className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors duration-300">简单变量驱动运行</p>
                   </div>
                   <ChevronDown className={`h-4 w-4 flex-shrink-0 transition-transform duration-300 ease-out ${openAccordion === 'playbooks' ? 'rotate-180' : ''}`} />
                 </div>
@@ -388,7 +397,10 @@ export function ConfigurationTab({
             <div className="group overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:border-primary/10">
               <button
                 className="w-full p-4 text-left group-hover:bg-muted/30 transition-all duration-300"
-                onClick={() => setOpenAccordion(openAccordion === 'triggers' ? '' : 'triggers')}
+                onClick={() => {
+                  toast.info('功能开发中，敬请期待');
+                  // setOpenAccordion(openAccordion === 'triggers' ? '' : 'triggers')
+                }}
                 disabled={isLoading}
               >
                 <div className="flex items-center gap-4 w-full">
@@ -398,8 +410,8 @@ export function ConfigurationTab({
                     </div>
                   </div>
                   <div className="text-left flex-1 min-w-0">
-                    <h4 className="text-sm font-semibold text-foreground mb-1 group-hover:text-primary transition-colors duration-300">Triggers</h4>
-                    <p className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors duration-300">Set up automated agent runs</p>
+                    <h4 className="text-sm font-semibold text-foreground mb-1 group-hover:text-primary transition-colors duration-300">触发器</h4>
+                    <p className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors duration-300">设置自动代理运行</p>
                   </div>
                   <ChevronDown className={`h-4 w-4 flex-shrink-0 transition-transform duration-300 ease-out ${openAccordion === 'triggers' ? 'rotate-180' : ''}`} />
                 </div>

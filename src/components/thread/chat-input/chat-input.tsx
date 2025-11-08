@@ -29,6 +29,7 @@ import { useSubscriptionWithStreaming } from '@/hooks/react-query/subscriptions/
 import { isLocalMode } from '@/lib/config';
 import { BillingModal } from '@/components/billing/billing-modal';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import posthog from 'posthog-js';
 
 export interface ChatInputHandles {
@@ -433,7 +434,7 @@ export const ChatInput = forwardRef<ChatInputHandles, ChatInputProps>(
               <div className="bg-gradient-to-b from-transparent via-transparent to-muted/30 pt-8 pb-2 px-4 rounded-b-3xl border border-t-0 border-border/50 transition-all duration-300 ease-out">
                 <div className="flex items-center justify-between gap-1 overflow-x-auto scrollbar-none relative">
                   <button
-                    onClick={() => setRegistryDialogOpen(true)}
+                    onClick={() => toast.info('功能开发中，敬请期待')}
                     className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-all duration-200 px-2.5 py-1.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border/30 flex-shrink-0 cursor-pointer relative pointer-events-auto"
                   >
                     <div className="flex items-center -space-x-0.5">
@@ -466,35 +467,35 @@ export const ChatInput = forwardRef<ChatInputHandles, ChatInputProps>(
                         </>
                       )}
                     </div>
-                    <span className="text-xs font-medium">Integrations</span>
+                    <span className="text-xs font-medium">集成</span>
                   </button>
                   <button
-                    onClick={() => router.push(`/agents/config/${selectedAgentId}?tab=configuration&accordion=instructions`)}
+                    onClick={() => toast.info('功能开发中，敬请期待')}
                     className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-all duration-200 px-2.5 py-1.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border/30 flex-shrink-0 cursor-pointer relative pointer-events-auto"
                   >
                     <Brain className="h-3.5 w-3.5 flex-shrink-0" />
-                    <span className="text-xs font-medium">Instructions</span>
+                    <span className="text-xs font-medium">指令</span>
                   </button>
                   <button
-                    onClick={() => router.push(`/agents/config/${selectedAgentId}?tab=configuration&accordion=knowledge`)}
+                    onClick={() => toast.info('功能开发中，敬请期待')}
                     className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-all duration-200 px-2.5 py-1.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border/30 flex-shrink-0 cursor-pointer relative pointer-events-auto"
                   >
                     <Database className="h-3.5 w-3.5 flex-shrink-0" />
-                    <span className="text-xs font-medium">Knowledge</span>
+                    <span className="text-xs font-medium">知识库</span>
                   </button>
                   <button
-                    onClick={() => router.push(`/agents/config/${selectedAgentId}?tab=configuration&accordion=triggers`)}
+                    onClick={() => toast.info('功能开发中，敬请期待')}
                     className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-all duration-200 px-2.5 py-1.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border/30 flex-shrink-0 cursor-pointer relative pointer-events-auto"
                   >
                     <Zap className="h-3.5 w-3.5 flex-shrink-0" />
-                    <span className="text-xs font-medium">Triggers</span>
+                    <span className="text-xs font-medium">触发器</span>
                   </button>
                   <button
-                    onClick={() => router.push(`/agents/config/${selectedAgentId}?tab=configuration&accordion=workflows`)}
+                    onClick={() => toast.info('功能开发中，敬请期待')}
                     className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-all duration-200 px-2.5 py-1.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border/30 flex-shrink-0 cursor-pointer relative pointer-events-auto"
                   >
                     <Workflow className="h-3.5 w-3.5 flex-shrink-0" />
-                    <span className="text-xs font-medium">Playbooks</span>
+                    <span className="text-xs font-medium">脚本</span>
                   </button>
                 </div>
               </div>

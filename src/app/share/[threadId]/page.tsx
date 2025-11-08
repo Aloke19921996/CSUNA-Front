@@ -255,18 +255,27 @@ export default function ThreadPage({
 
       // Update the tool calls state to reflect the streaming tool
       setToolCalls((prev) => {
-        // If the same tool is already being streamed, update it instead of adding a new one
-        if (prev.length > 0 && prev[0].assistantCall.name === toolName) {
-          return [
-            {
-              ...prev[0],
+        // Check if there's already a streaming tool with the same name
+        const existingStreamingIndex = prev.findIndex(
+          tc => tc.assistantCall.name === toolName && tc.toolResult?.content === 'STREAMING'
+        );
+        
+        if (existingStreamingIndex !== -1) {
+          // Update existing streaming tool
+          return prev.map((tc, index) => 
+            index === existingStreamingIndex 
+              ? {
+                  ...tc,
               assistantCall: {
-                ...prev[0].assistantCall,
+                    ...tc.assistantCall,
                 content: formattedContent,
               },
-            },
-          ];
+                }
+              : tc
+          );
         }
+        
+        // Add new streaming tool (even if there are completed tools with the same name)
         return [newToolCall];
       });
 

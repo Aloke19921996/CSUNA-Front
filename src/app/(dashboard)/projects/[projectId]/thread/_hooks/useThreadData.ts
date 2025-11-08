@@ -36,6 +36,9 @@ export function useThreadData(threadId: string, projectId: string): UseThreadDat
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   
+  // 🎯 添加流式保护标志
+  const isStreamingOrRecentlyStreamedRef = useRef(false);
+  
   const initialLoadCompleted = useRef<boolean>(false);
   const messagesLoadedRef = useRef(false);
   const agentRunsCheckedRef = useRef(false);
@@ -58,6 +61,21 @@ export function useThreadData(threadId: string, projectId: string): UseThreadDat
   });
   const projectQuery = useProjectQuery(projectId);
   const agentRunsQuery = useAgentRunsQuery(threadId);
+  
+  // 🎯 管理流式保护标志
+  useEffect(() => {
+    if (agentStatus === 'running' || agentStatus === 'connecting') {
+      console.log('🛡️ [useThreadData] 启用流式保护 - agentStatus:', agentStatus);
+      isStreamingOrRecentlyStreamedRef.current = true;
+    } else if (agentStatus === 'idle') {
+      // 延迟清除保护标志，给消息状态稳定一些时间
+      console.log('⏰ [useThreadData] 5秒后清除流式保护');
+      setTimeout(() => {
+        console.log('🔓 [useThreadData] 清除流式保护');
+        isStreamingOrRecentlyStreamedRef.current = false;
+      }, 5000); // 增加到5秒
+    }
+  }, [agentStatus]);
   
   // (debug logs removed)
 
@@ -149,34 +167,39 @@ export function useThreadData(threadId: string, projectId: string): UseThreadDat
         }
 
         if (agentRunsQuery.data && !agentRunsCheckedRef.current && isMounted) {
-          // (debug logs removed)
+          console.log('🔍 [useThreadData] Processing agent runs:', {
+            total: agentRunsQuery.data.length,
+            statuses: agentRunsQuery.data.map(r => ({ id: r.id, status: r.status }))
+          });
           
           agentRunsCheckedRef.current = true;
           
-          // Check for any running agents - no time restrictions!
+          // Check for any running agents - only connect to RUNNING agents!
           const runningRuns = agentRunsQuery.data.filter(r => r.status === 'running');
+          console.log('🏃 [useThreadData] Running agent runs:', runningRuns.length);
+          
           if (runningRuns.length > 0) {
             const latestRunning = runningRuns[0]; // Use first running agent
+            console.log('✅ [useThreadData] Found running agent:', latestRunning.id);
             setAgentRunId(latestRunning.id);
-            console.log('🏃 [useThreadData] Setting agentStatus to RUNNING (found agent runs)');
             setAgentStatus((current) => {
               if (current !== 'running') {
                 console.log('✅ [useThreadData] Changed agentStatus to RUNNING');
                 return 'running';
               }
-              console.log('⏭️ [useThreadData] Skipped - already RUNNING');
               return current;
             });
           } else {
-            console.log('💤 [useThreadData] Setting agentStatus to IDLE (no running agents)');
+            // For historical conversations, don't set any agentRunId
+            console.log('💤 [useThreadData] No running agents found - this is likely a historical conversation');
             setAgentStatus((current) => {
               if (current !== 'idle') {
                 console.log('✅ [useThreadData] Changed agentStatus to IDLE');
                 return 'idle';
               }
-              console.log('⏭️ [useThreadData] Skipped - already IDLE');
               return current;
             });
+            // Explicitly clear any previous agentRunId to prevent streaming attempts
             setAgentRunId(null);
           }
         }
@@ -239,9 +262,20 @@ export function useThreadData(threadId: string, projectId: string): UseThreadDat
       // (debug logs removed)
       
       // Always reload messages when thread data changes or we have more raw messages than processed
-      const shouldReload = messages.length === 0 || messagesQuery.data.length > messages.length + 50; // Allow for status messages
+      // 🎯 简化保护逻辑：主要依赖流式保护标志
+      const shouldReload = messages.length === 0 || 
+        (messagesQuery.data.length > messages.length + 50 && 
+         !isStreamingOrRecentlyStreamedRef.current);
       
-
+      console.log('🔄 [useThreadData] shouldReload检查:', {
+        messagesLength: messages.length,
+        queryDataLength: messagesQuery.data.length,
+        isStreamingOrRecentlyStreamed: isStreamingOrRecentlyStreamedRef.current,
+        agentStatus,
+        condition1: messages.length === 0,
+        condition2: messagesQuery.data.length > messages.length + 50,
+        shouldReload
+      });
       
       if (shouldReload) {
         // (debug logs removed)
@@ -266,12 +300,28 @@ export function useThreadData(threadId: string, projectId: string): UseThreadDat
           const serverIds = new Set(
             unifiedMessages.map((m) => m.message_id).filter(Boolean) as string[],
           );
+          
+          // 🎯 增强保护：保护最近的流式消息（可能还没同步到服务器）
+          const recentThreshold = Date.now() - 60000; // 1分钟内的消息
           const localExtras = (prev || []).filter(
             (m) =>
               !m.message_id ||
               (typeof m.message_id === 'string' && m.message_id.startsWith('temp-')) ||
-              !serverIds.has(m.message_id as string),
+              !serverIds.has(m.message_id as string) ||
+              // 保护最近的流式助手消息，即使服务器已有ID
+              (m.type === 'assistant' && 
+               new Date(m.created_at).getTime() > recentThreshold &&
+               !unifiedMessages.find(sm => sm.message_id === m.message_id && sm.content === m.content))
           );
+          
+                     console.log('🔄 [useThreadData] 消息合并详情:', {
+             serverMessages: unifiedMessages.length,
+             localExtras: localExtras.length,
+             recentProtected: localExtras.filter(m => 
+               m.type === 'assistant' && new Date(m.created_at).getTime() > recentThreshold
+             ).length
+           });
+          
           const merged = [...unifiedMessages, ...localExtras].sort((a, b) => {
             const aTime = a.created_at ? new Date(a.created_at).getTime() : 0;
             const bTime = b.created_at ? new Date(b.created_at).getTime() : 0;

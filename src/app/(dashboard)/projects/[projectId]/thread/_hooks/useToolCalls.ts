@@ -175,6 +175,13 @@ export function useToolCalls(
       });
 
       if (resultMessage) {
+        console.log('✅ [useToolCalls] Found matching tool result for assistant message:', {
+          assistantMsgId: assistantMsg.message_id,
+          toolMsgId: resultMessage.message_id,
+          assistantContent: assistantMsg.content?.substring(0, 100),
+          toolContent: resultMessage.content?.substring(0, 100)
+        });
+        
         let toolName = 'unknown';
         let isSuccess = true;
         
@@ -272,7 +279,9 @@ export function useToolCalls(
           isSuccess,
           assistantMsgId: assistantMsg.message_id,
           toolMsgId: resultMessage?.message_id,
-          pairCount: historicalToolPairs.length + 1
+          pairCount: historicalToolPairs.length + 1,
+          assistantTimestamp: assistantMsg.created_at,
+          toolTimestamp: resultMessage.created_at
         });
 
         historicalToolPairs.push(toolCallInput);
@@ -307,19 +316,76 @@ export function useToolCalls(
     
     // 保留正在 STREAMING 的项，避免 N/N+1 抖动
     setToolCalls((prev) => {
-      const willChange = prev.length !== historicalToolPairs.length;
       console.log('🔄 [useToolCalls] setToolCalls called:', {
         prevCount: prev.length,
         newHistoricalCount: historicalToolPairs.length,
-        willChange,
+        prevStreaming: prev.filter(tc => tc.toolResult?.content === 'STREAMING').length,
+        prevStreamingDetails: prev.filter(tc => tc.toolResult?.content === 'STREAMING').map(tc => ({
+          name: tc.assistantCall.name,
+          timestamp: tc.assistantCall.timestamp
+        })),
+        historicalDetails: historicalToolPairs.map(tc => ({
+          name: tc.assistantCall.name,
+          timestamp: tc.assistantCall.timestamp
+        })),
         timestamp: Date.now()
       });
       
-      // 🎯 检查是否真的需要更新
-      if (!willChange && prev.length === historicalToolPairs.length) {
-        // 进一步检查内容是否相同
+      // 🚨 修复：正确合并历史完成项和当前streaming项
+      const streamingItems = prev.filter(tc => tc.toolResult?.content === 'STREAMING');
+      
+      console.log('🔍 [useToolCalls] Detailed streaming items:', streamingItems.map(item => ({
+        name: item.assistantCall.name,
+        content: item.assistantCall.content?.substring(0, 100),
+        timestamp: item.assistantCall.timestamp
+      })));
+      
+      console.log('🔍 [useToolCalls] Detailed historical items:', historicalToolPairs.map(item => ({
+        name: item.assistantCall.name,
+        content: item.assistantCall.content?.substring(0, 100),
+        timestamp: item.assistantCall.timestamp
+      })));
+      
+      // 🔧 修复：更精确的匹配逻辑 - 只有真正对应的streaming项才会被移除
+      const remainingStreamingItems = streamingItems.filter(streamingItem => {
+        // 查找内容完全匹配的历史完成项（同名+同内容才认为是同一个工具调用）
+        const matchingHistoricalItem = historicalToolPairs.find(
+          historicalItem => 
+            historicalItem.assistantCall.name === streamingItem.assistantCall.name &&
+            historicalItem.assistantCall.content === streamingItem.assistantCall.content
+        );
+        
+        console.log(`🔍 [useToolCalls] Checking streaming item "${streamingItem.assistantCall.name}":`, {
+          hasExactMatch: !!matchingHistoricalItem,
+          streamingContent: streamingItem.assistantCall.content?.substring(0, 50),
+          foundHistoricalContent: matchingHistoricalItem?.assistantCall.content?.substring(0, 50)
+        });
+        
+        if (matchingHistoricalItem) {
+          // 只有内容完全匹配时才认为是同一个工具调用
+          console.log(`🔄 [useToolCalls] Found exact match for streaming tool "${streamingItem.assistantCall.name}", removing streaming item`);
+          return false; // 移除streaming项
+        }
+        
+        // 没有找到精确匹配的历史项，保留streaming项（这是一个新的工具调用）
+        console.log(`✅ [useToolCalls] No exact match for streaming tool "${streamingItem.assistantCall.name}", keeping as new tool call`);
+        return true;
+      });
+      
+      console.log('🔧 [useToolCalls] Merging results:', {
+        historicalCount: historicalToolPairs.length,
+        totalStreamingCount: streamingItems.length,
+        remainingStreamingCount: remainingStreamingItems.length,
+        removedStreamingCount: streamingItems.length - remainingStreamingItems.length
+      });
+      
+      // 合并：历史完成项 + 剩余streaming项
+      const finalResult = [...historicalToolPairs, ...remainingStreamingItems];
+      
+      // 优化：避免不必要的更新
+      if (prev.length === finalResult.length) {
         const hasContentChange = prev.some((prevItem, index) => {
-          const newItem = historicalToolPairs[index];
+          const newItem = finalResult[index];
           return !newItem || 
                  prevItem.assistantCall.name !== newItem.assistantCall.name ||
                  prevItem.assistantCall.content !== newItem.assistantCall.content ||
@@ -330,17 +396,29 @@ export function useToolCalls(
           console.log('⏭️ [useToolCalls] SKIPPED - toolCalls content unchanged');
           return prev;
         }
-        console.log('📝 [useToolCalls] Content changed, will update');
       }
       
-      const streaming = prev.find(tc => tc.toolResult?.content === 'STREAMING');
-      if (streaming) {
-        // 如果历史已经包含同名最新一次且已完成，可考虑替换；简单策略：把 streaming 追加到末尾
-        console.log('✨ [useToolCalls] Found streaming, appending to historical');
-        return [...historicalToolPairs, streaming];
+      console.log('✅ [useToolCalls] Final merged result:', {
+        totalCount: finalResult.length,
+        toolNames: finalResult.map(tc => tc.assistantCall.name),
+        streamingTools: finalResult.filter(tc => tc.toolResult?.content === 'STREAMING').map(tc => tc.assistantCall.name),
+        completedTools: finalResult.filter(tc => tc.toolResult?.content !== 'STREAMING').map(tc => tc.assistantCall.name)
+      });
+      
+      // 🚨 强制检查：如果历史工具数量大于0且streaming项数量也大于0，说明可能有问题
+      const streamingCount = finalResult.filter(tc => tc.toolResult?.content === 'STREAMING').length;
+      const historicalCount = historicalToolPairs.length;
+      
+      if (historicalCount > 0 && streamingCount > 0) {
+        console.warn('⚠️ [useToolCalls] Warning: Both historical and streaming tools exist:', {
+          historicalCount,
+          streamingCount,
+          historicalNames: historicalToolPairs.map(tc => tc.assistantCall.name),
+          streamingNames: finalResult.filter(tc => tc.toolResult?.content === 'STREAMING').map(tc => tc.assistantCall.name)
+        });
       }
-      console.log('✅ [useToolCalls] Using historical tool pairs only');
-      return historicalToolPairs;
+      
+      return finalResult;
     });
 
     if (historicalToolPairs.length > 0) {
@@ -368,6 +446,8 @@ export function useToolCalls(
       setAutoOpenedPanel(false);
     }
   }, [isSidePanelOpen]);
+
+
 
   const handleToolClick = useCallback((clickedAssistantMessageId: string | null, clickedToolName: string) => {
     if (!clickedAssistantMessageId) {
@@ -496,30 +576,32 @@ export function useToolCalls(
           timestamp: Date.now()
         });
 
-        // 🚨 修复：检查是否已存在相同名称的工具调用（不管是否为 STREAMING 状态）
-        const existingToolIndex = prev.findIndex(
-          tc => tc.assistantCall.name === toolName
+        // 🚨 修复：检查是否已存在正在streaming的相同工具调用
+        const existingStreamingIndex = prev.findIndex(
+          tc => tc.assistantCall.name === toolName && tc.toolResult?.content === 'STREAMING'
         );
         
-        console.log(`🔍 [handleStreamingToolCall-${instanceId.current}] Existing tool index for "${toolName}":`, existingToolIndex);
+        console.log(`🔍 [handleStreamingToolCall-${instanceId.current}] Existing STREAMING tool index for "${toolName}":`, existingStreamingIndex);
         
-        if (existingToolIndex !== -1) {
-          // 更新现有的相同名称工具调用
-          console.log(`♻️ [handleStreamingToolCall-${instanceId.current}] Updating existing tool: ${toolName}`);
+        if (existingStreamingIndex !== -1) {
+          // 只更新正在streaming的同名工具调用
+          console.log(`♻️ [handleStreamingToolCall-${instanceId.current}] Updating existing STREAMING tool: ${toolName}`);
           const updated = [...prev];
-          updated[existingToolIndex] = {
-            ...updated[existingToolIndex],
+          updated[existingStreamingIndex] = {
+            ...updated[existingStreamingIndex],
             assistantCall: {
-              ...updated[existingToolIndex].assistantCall,
+              ...updated[existingStreamingIndex].assistantCall,
               content: formattedContent,
             },
             toolResult: {
-              content: 'STREAMING'
+              content: 'STREAMING',
+              isSuccess: true,
+              timestamp: new Date().toISOString(),
             }
           };
           return updated;
         } else {
-          // 添加新工具调用
+          // 添加新工具调用（即使存在同名但非streaming的工具调用）
           console.log(`➕ [handleStreamingToolCall-${instanceId.current}] Adding new streaming tool: ${toolName}`);
           return [...prev, newToolCall];
         }
@@ -527,10 +609,25 @@ export function useToolCalls(
 
       // If agent is running and user hasn't manually navigated, show the latest tool
       if (!userNavigatedRef.current) {
-        setCurrentToolIndex(prev => {
-          const newLength = toolCalls.length + 1; // Account for the new tool being added
-          return newLength - 1;
+        // 🚨 修复：使用setTimeout确保在setToolCalls完成后再设置index到最新的streaming项
+        setTimeout(() => {
+          setToolCalls(currentToolCalls => {
+            if (currentToolCalls.length > 0) {
+              const latestIndex = currentToolCalls.length - 1;
+              const latestTool = currentToolCalls[latestIndex];
+              
+              console.log(`🎯 [handleStreamingToolCall] Setting index to latest streaming tool:`, {
+                index: latestIndex,
+                toolName: latestTool?.assistantCall?.name,
+                isStreaming: latestTool?.toolResult?.content === 'STREAMING',
+                totalTools: currentToolCalls.length
+              });
+              
+              setCurrentToolIndex(latestIndex);
+            }
+            return currentToolCalls;
         });
+        }, 0);
       }
       
       setIsSidePanelOpen(true);

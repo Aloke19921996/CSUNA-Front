@@ -1,5 +1,5 @@
 export const siteConfig = {
-  name: 'Kortix Suna',
+  name: 'FuFanManus',
   url: 'https://suna.so/',
   description: 'Kortix AI',
   links: {

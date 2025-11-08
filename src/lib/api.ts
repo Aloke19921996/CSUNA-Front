@@ -719,26 +719,47 @@ export const addUserMessage = async (
   threadId: string,
   content: string,
 ): Promise<void> => {
-  const supabase = createClient();
+  try {
+    const supabase = createClient();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
 
-  // Format the message in the format the LLM expects - keep it simple with only required fields
-  const message = {
-    role: 'user',
-    content: content,
-  };
+    if (!session?.access_token) {
+      throw new NoAccessTokenAvailableError();
+    }
 
-  // Insert the message into the messages table
-  const { error } = await supabase.from('messages').insert({
-    thread_id: threadId,
-    type: 'user',
-    is_llm_message: true,
-    content: JSON.stringify(message),
-  });
+    if (!API_URL) {
+      throw new Error(
+        'Backend URL is not configured. Set NEXT_PUBLIC_BACKEND_URL in your environment.',
+      );
+    }
 
-  if (error) {
-    console.error('Error adding user message:', error);
+    // Call backend API to add user message
+    const response = await fetch(`${API_URL}/threads/${threadId}/messages`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({
+        content: content,
+        type: 'user'
+      }),
+      cache: 'no-store',
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        `Error adding user message: ${response.statusText} (${response.status})`,
+      );
+    }
+
+    console.log('✅ [addUserMessage] User message sent to backend successfully');
+  } catch (error: any) {
+    console.error('❌ [addUserMessage] Error adding user message:', error);
     handleApiError(error, { operation: 'add message', resource: 'message' });
-    throw new Error(`Error adding message: ${error.message}`);
+    throw error;
   }
 };
 
